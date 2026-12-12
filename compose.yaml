@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:17.12-bookworm
+    environment:
+      POSTGRES_USER: graphwise
+      POSTGRES_PASSWORD: graphwise
+      POSTGRES_DB: graphwise
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U graphwise -d graphwise"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: graphwise:local
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    command: ["dist/db/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    image: graphwise:local
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
+    environment:
+      DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    init: true
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

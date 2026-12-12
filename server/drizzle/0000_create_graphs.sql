@@ -1,0 +1,21 @@
+CREATE TABLE "graphs" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"name" varchar(120) NOT NULL,
+	"version" integer DEFAULT 1 NOT NULL,
+	"nodes" jsonb NOT NULL,
+	"edges" jsonb NOT NULL,
+	"labels" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"collaborators" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"owner_id" uuid,
+	"folder_id" uuid,
+	"share_slug" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "graphs_share_slug_unique" UNIQUE("share_slug"),
+	CONSTRAINT "graphs_name_not_blank" CHECK ("graphs"."name" ~ '[^[:space:]]'),
+	CONSTRAINT "graphs_version_positive" CHECK ("graphs"."version" > 0),
+	CONSTRAINT "graphs_nodes_array" CHECK (jsonb_typeof("graphs"."nodes") = 'array'),
+	CONSTRAINT "graphs_edges_array" CHECK (jsonb_typeof("graphs"."edges") = 'array'),
+	CONSTRAINT "graphs_labels_array" CHECK (jsonb_typeof("graphs"."labels") = 'array'),
+	CONSTRAINT "graphs_collaborators_array" CHECK (jsonb_typeof("graphs"."collaborators") = 'array')
+);

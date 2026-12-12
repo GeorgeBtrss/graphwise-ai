@@ -1,0 +1,22 @@
+import { serve } from "@hono/node-server";
+import { createApp } from "./app.js";
+import { createDb } from "./db/client.js";
+import { createGraphRepository } from "./repositories/graphs.js";
+import { createGraphService } from "./services/graphs.js";
+
+const db = createDb(
+  process.env.DATABASE_URL ??
+    "postgres://graphwise:graphwise@localhost:5432/graphwise",
+);
+const app = createApp(createGraphService(createGraphRepository(db)));
+
+const portValue = process.env.PORT ?? "3001";
+const port = Number(portValue);
+
+if (!Number.isInteger(port) || port <= 0) {
+  throw new Error(`PORT must be a positive integer, received ${portValue}`);
+}
+
+serve({ fetch: app.fetch, port }, () => {
+  console.log(`API listening on http://localhost:${port}`);
+});

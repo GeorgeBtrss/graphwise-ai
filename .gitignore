@@ -8,10 +8,16 @@ Thumbs.db
 *.swp
 *.swo
 
+# Secrets. .env.* is broad, so .env.example is allowed back in on purpose.
 .env
-.env.local
 .env.*
+!.env.example
 
-# For future use
+# Dependencies and build output
 node_modules/
 dist/
+coverage/
+.vite/
+*.tsbuildinfo
+playwright-report/
+test-results/

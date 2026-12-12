@@ -40,7 +40,9 @@ ports to localhost. A production host must provide its own `DATABASE_URL`.
 The Dockerfile pins Node 22.24.0, builds both workspaces in a separate stage,
 and uses `pnpm deploy --legacy --prod` to copy only the API's production
 dependencies, compiled files, migrations, and the built frontend into the final
-image. The existing `node` user runs both the app and migrations. `GET /health`
+image. The runtime is a digest-pinned distroless Node 22 image on Debian 13,
+without a shell or package manager. Its non-root user (UID 65532) runs both the
+app and migrations. `GET /health`
 drives the image health check. Postgres is pinned to 17.12. The build context
 excludes environment files, dependencies, Git history, and the legacy app.
 
@@ -78,6 +80,29 @@ uses a separate project volume so existing local graphs remain untouched. Its
 port override requires Docker Compose 2.24.4 or newer. These browser tests use
 the production frontend served by Hono; they do not start a Vite development
 server. The final command stops the test stack and retains its volume.
+
+## CI and container publishing
+
+`.github/workflows/ci.yaml` runs on every pull request and push to `main`.
+First it runs lint, typecheck, and unit tests. Only after they pass does it build
+the production Compose stack, migrate an empty test database, and run Playwright
+against the built frontend and API. Trivy then scans the same image and fails
+the run on any HIGH or CRITICAL vulnerability. Container logs and browser
+diagnostics are retained on failures; test containers and volumes are removed
+after every run. You can also run these checks with **Run workflow** in Actions.
+
+On a push to `main`, a successful container job saves the tested image as a
+short-lived artifact. A separate publishing job loads that exact image and
+pushes it to `ghcr.io/georgebtrss/graphwise-ai` with the full commit SHA and
+`latest` tags. It does not rebuild between testing and publishing. Only this
+job has package-write permission, and it uses GitHub's built-in `GITHUB_TOKEN`;
+no personal access token is required. Fork pull requests never publish images.
+Actions are pinned to commit SHAs and the scanner is pinned to an image digest.
+
+Require the **checks** and **containers** jobs in the repository's `main` branch
+protection settings so merges wait for them. GitHub settings are not changed by
+these files. Hosting and automatic deployment still need a selected destination
+and its credentials; this workflow currently stops after GHCR publishing.
 
 Visual architecture maps for developers. Build and explore software architecture as an interactive node graph, with AI assistance powered by Claude.
 

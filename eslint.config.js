@@ -10,12 +10,19 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
   {
-    files: ["server/**/*.js", "server/**/*.ts", "scripts/**/*.js"],
+    files: [
+      "server/**/*.js",
+      "server/**/*.ts",
+      "scripts/**/*.js",
+      "infra/**/*.mjs",
+    ],
     languageOptions: {
       globals: {
         console: "readonly",
         process: "readonly",
         URL: "readonly",
+        fetch: "readonly",
+        AbortSignal: "readonly",
       },
     },
   },

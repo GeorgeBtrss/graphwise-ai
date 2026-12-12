@@ -17,6 +17,12 @@ starts Graphwise after the database is ready. The app runs as a non-root user.
 
 For hot reload, testing, and configuration, see [Development](docs/development.md).
 For pipeline behavior and publishing, see [CI/CD](docs/ci-cd.md).
+For free hosting and automatic releases, see [Deployment](docs/deployment.md).
+
+Deployment uses repository variable `DEPLOY_ENABLED` and production-environment
+variables `RENDER_SERVICE_ID` and `PRODUCTION_URL`. Its secrets are
+`RENDER_API_KEY` and `DATABASE_URL`; see the deployment guide for where to store
+them. None belong in committed environment files.
 
 ## Repository layout
 
@@ -44,7 +50,8 @@ workspace tooling. Unit tests stay next to the code they exercise.
 
 Graph editing and PostgreSQL persistence work end to end. Containers and CI
 are configured, including Trivy scanning and GHCR image publishing on `main`.
-Hosting and automatic deployment still need a destination. Accounts, sharing
+Automatic deployment targets Render Free and Neon Free once their account
+settings and GitHub secrets are configured. Accounts, sharing
 controls, custom-label editing, legacy-data import, and real AI chat are future
 milestones. See [AGENTS.md](AGENTS.md) for contribution rules.
 

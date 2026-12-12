@@ -12,6 +12,7 @@
     "typecheck": "pnpm --filter @graphwise/shared build && pnpm --filter @graphwise/server typecheck && pnpm --filter @graphwise/client typecheck",
     "test": "vitest run",
     "test:e2e": "pnpm build && playwright test",
+    "test:e2e:compose": "playwright test --config playwright.compose.config.ts",
     "build": "pnpm --filter @graphwise/shared build && pnpm --filter @graphwise/server build && pnpm --filter @graphwise/client build",
     "db:migrate": "pnpm --filter @graphwise/server db:migrate",
     "format": "prettier --write ."

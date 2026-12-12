@@ -1,0 +1,7 @@
+services:
+  postgres:
+    # Isolate the test database from an existing local Postgres on port 5432.
+    ports: !reset []
+  app:
+    ports: !override
+      - "127.0.0.1:3301:3001"

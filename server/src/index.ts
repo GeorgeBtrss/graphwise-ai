@@ -8,7 +8,10 @@ const db = createDb(
   process.env.DATABASE_URL ??
     "postgres://graphwise:graphwise@localhost:5432/graphwise",
 );
-const app = createApp(createGraphService(createGraphRepository(db)));
+const app = createApp(
+  createGraphService(createGraphRepository(db)),
+  process.env.NODE_ENV === "production" ? "./public" : undefined,
+);
 
 const portValue = process.env.PORT ?? "3001";
 const port = Number(portValue);

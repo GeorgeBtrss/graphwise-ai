@@ -18,7 +18,7 @@ services:
   migrate:
     image: graphwise:local
     build: .
-    command: ["node", "dist/db/migrate.js"]
+    command: ["dist/db/migrate.js"]
     environment:
       DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
     depends_on:

@@ -17,7 +17,9 @@ services:
 
   migrate:
     image: graphwise:local
-    build: .
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
     command: ["dist/db/migrate.js"]
     environment:
       DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
@@ -28,7 +30,9 @@ services:
 
   app:
     image: graphwise:local
-    build: .
+    build:
+      context: .
+      dockerfile: infra/Dockerfile
     environment:
       DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
     ports:

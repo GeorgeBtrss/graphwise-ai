@@ -16,7 +16,7 @@ concurrency:
 env:
   CI: "true"
   COMPOSE_DISABLE_ENV_FILE: "1"
-  COMPOSE_FILE: compose.yaml:compose.test.yaml
+  COMPOSE_FILE: compose.yaml:infra/compose.test.yaml
   COMPOSE_PROJECT_NAME: graphwise-ci
 
 jobs:

@@ -7,14 +7,40 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
   const dirty = useGraphStore((s) => s.dirty);
+  const canUndo = useGraphStore((s) => s.past.length > 0);
+  const canRedo = useGraphStore((s) => s.future.length > 0);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (useGraphStore.getState().dirty) event.preventDefault();
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        event.altKey ||
+        event.isComposing
+      )
+        return;
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.closest("input, textarea, select") || target.isContentEditable)
+      )
+        return;
+      const key = event.key.toLowerCase();
+      if (key === "z" || (key === "y" && event.ctrlKey)) {
+        event.preventDefault();
+        if (event.shiftKey || key === "y") useGraphStore.getState().redo();
+        else useGraphStore.getState().undo();
+      }
+    };
     window.addEventListener("beforeunload", beforeUnload);
-    return () => window.removeEventListener("beforeunload", beforeUnload);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("beforeunload", beforeUnload);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
   async function save() {
     setSaving(true);
@@ -25,9 +51,7 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
         useGraphStore.getState().id,
         graphSaveContent(),
       );
-      if (useGraphStore.getState().revision === revision)
-        useGraphStore.getState().reset(graph);
-      else useGraphStore.setState({ id: graph.id });
+      useGraphStore.getState().markSaved(graph, revision);
       setMessage("Graph saved");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Save failed");
@@ -51,12 +75,28 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
           maxLength={120}
           className="rounded bg-slate-800 p-2"
           value={name}
+          onFocus={() => useGraphStore.getState().beginGroup()}
+          onBlur={() => useGraphStore.getState().endGroup()}
           onChange={(e) =>
             useGraphStore.getState().edit({ name: e.target.value })
           }
         />
         <button disabled={saving} onClick={() => void save()}>
           {saving ? "Saving…" : "Save graph"}
+        </button>
+        <button
+          disabled={!canUndo}
+          onClick={() => useGraphStore.getState().undo()}
+          title="Undo (Ctrl/Cmd+Z)"
+        >
+          Undo
+        </button>
+        <button
+          disabled={!canRedo}
+          onClick={() => useGraphStore.getState().redo()}
+          title="Redo (Ctrl/Cmd+Shift+Z or Ctrl+Y)"
+        >
+          Redo
         </button>
         <span>{dirty ? "Unsaved changes" : "Saved"}</span>
         <span role="status">{message}</span>
@@ -97,6 +137,8 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
                 maxLength={200}
                 className="w-full rounded bg-slate-800 p-2"
                 value={node.data.label}
+                onFocus={() => useGraphStore.getState().beginGroup()}
+                onBlur={() => useGraphStore.getState().endGroup()}
                 onChange={(e) => {
                   const state = useGraphStore.getState();
                   state.edit({

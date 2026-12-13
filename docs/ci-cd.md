@@ -18,5 +18,7 @@ Actions are pinned to commit SHAs and the scanner is pinned to an image digest.
 
 Require the **checks** and **containers** jobs in the repository's `main` branch
 protection settings so merges wait for them. GitHub settings are not changed by
-these files. Hosting and automatic deployment still need a selected destination
-and its credentials; this workflow currently stops after GHCR publishing.
+these files. An optional `deploy` job follows publishing when repository
+variable `DEPLOY_ENABLED` is `true`. It applies migrations to Neon, triggers the
+commit-tagged image on Render, waits for the release, and checks public health.
+See [free deployment setup](deployment.md) for account configuration and secrets.

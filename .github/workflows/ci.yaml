@@ -117,3 +117,58 @@ jobs:
           docker tag graphwise:local "$image:latest"
           docker push "$image:$COMMIT"
           docker push "$image:latest"
+
+  deploy:
+    needs: publish
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_URL }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
+      - name: Select published commit image
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: echo "url=ghcr.io/${REPOSITORY,,}:$COMMIT" >> "$GITHUB_OUTPUT"
+      - name: Validate deployment configuration
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          DEPLOY_IMAGE: ${{ steps.image.outputs.url }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "DATABASE_URL is required"; exit 1; }
+          node infra/deploy-render.mjs --check
+      - name: Authenticate to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+      - name: Pull published image and apply migrations
+        env:
+          DEPLOY_IMAGE: ${{ steps.image.outputs.url }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          docker pull "$DEPLOY_IMAGE"
+          docker run --rm --env DATABASE_URL "$DEPLOY_IMAGE" dist/db/migrate.js
+      - name: Deploy to Render and verify health
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+          DEPLOY_IMAGE: ${{ steps.image.outputs.url }}
+        run: node infra/deploy-render.mjs

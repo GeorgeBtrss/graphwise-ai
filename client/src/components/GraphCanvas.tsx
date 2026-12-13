@@ -2,6 +2,7 @@ import {
   Background,
   ReactFlow,
   addEdge,
+  type IsValidConnection,
   type Node,
   type OnEdgesChange,
   type OnNodesChange,
@@ -12,6 +13,18 @@ import { useGraphStore } from "../stores/graphStore";
 export function GraphCanvas() {
   const nodes = useGraphStore((state) => state.nodes);
   const edges = useGraphStore((state) => state.edges);
+
+  const isValidConnection: IsValidConnection = (connection) =>
+    connection.source !== connection.target &&
+    !useGraphStore
+      .getState()
+      .edges.some(
+        (edge) =>
+          (edge.source === connection.source &&
+            edge.target === connection.target) ||
+          (edge.source === connection.target &&
+            edge.target === connection.source),
+      );
 
   const onNodesChange: OnNodesChange<Node<{ label: string }>> = (changes) => {
     const state = useGraphStore.getState();
@@ -47,7 +60,9 @@ export function GraphCanvas() {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        isValidConnection={isValidConnection}
         onConnect={(connection) => {
+          if (!isValidConnection(connection)) return;
           const state = useGraphStore.getState();
           state.edit({
             edges: addEdge(

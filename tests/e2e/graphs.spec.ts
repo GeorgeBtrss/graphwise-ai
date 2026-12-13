@@ -1,4 +1,44 @@
 import { expect, test } from "@playwright/test";
+import { graphResponseSchema } from "../../packages/shared/src/graph";
+
+test("API rejects self-connections and repeated pairs on create and update", async ({
+  request,
+}) => {
+  const graph = {
+    name: `Edge validation ${crypto.randomUUID()}`,
+    nodes: [
+      { id: "api", position: { x: 0, y: 0 }, data: { label: "API" } },
+      { id: "db", position: { x: 200, y: 0 }, data: { label: "Database" } },
+    ],
+    edges: [{ id: "valid", source: "api", target: "db" }],
+  };
+  const created = await request.post("/api/graphs", { data: graph });
+  expect(created.status()).toBe(201);
+  const saved = graphResponseSchema.parse(await created.json());
+  for (const connection of [
+    { source: "api", target: "api" },
+    { source: "api", target: "db" },
+    { source: "db", target: "api" },
+  ]) {
+    const invalid = {
+      ...graph,
+      edges: [...graph.edges, { id: "invalid", ...connection }],
+    };
+    expect(
+      (await request.post("/api/graphs", { data: invalid })).status(),
+    ).toBe(400);
+    expect(
+      (
+        await request.put(`/api/graphs/${saved.id}`, { data: invalid })
+      ).status(),
+    ).toBe(400);
+  }
+  const reopened = await request.get(`/api/graphs/${saved.id}`);
+  expect(reopened.status()).toBe(200);
+  expect(graphResponseSchema.parse(await reopened.json()).edges).toEqual(
+    graph.edges,
+  );
+});
 
 test("create, connect, save, reload, edit, and reopen a persisted graph", async ({
   page,
@@ -28,6 +68,23 @@ test("create, connect, save, reload, edit, and reopen a persisted graph", async 
         .locator(".react-flow__handle-top"),
     );
   await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+  for (const [source, target] of [
+    [0, 0],
+    [0, 1],
+    [1, 0],
+  ] as const) {
+    await page
+      .locator(".react-flow__node")
+      .nth(source)
+      .locator(".react-flow__handle-bottom")
+      .dragTo(
+        page
+          .locator(".react-flow__node")
+          .nth(target)
+          .locator(".react-flow__handle-top"),
+      );
+    await expect(page.locator(".react-flow__edge")).toHaveCount(1);
+  }
   const originalPosition = await page
     .locator(".react-flow__node")
     .nth(0)

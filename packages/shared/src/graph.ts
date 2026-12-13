@@ -40,7 +40,24 @@ export const graphSaveContentSchema = z
     });
 
     const edgeIds = new Set<string>();
+    const connectedPairs = new Set<string>();
     graph.edges.forEach((edge, index) => {
+      if (edge.source === edge.target) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["edges", index, "target"],
+          message: "A node cannot connect to itself",
+        });
+      }
+      const pair = JSON.stringify([edge.source, edge.target].sort());
+      if (connectedPairs.has(pair)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["edges", index],
+          message: "Only one edge is allowed between a pair of nodes",
+        });
+      }
+      connectedPairs.add(pair);
       if (edgeIds.has(edge.id)) {
         ctx.addIssue({
           code: "custom",

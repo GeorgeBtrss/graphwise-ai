@@ -142,11 +142,31 @@ describe("graphSaveContentSchema", () => {
       expect(graphSaveContentSchema.safeParse(input).success).toBe(false);
   });
 
-  it("allows cycles and self-connections", () => {
+  it("rejects self-connections", () => {
     const graph = validGraph();
+    graph.edges.push({ id: "self", source: "api", target: "api" });
+    expect(graphSaveContentSchema.safeParse(graph).success).toBe(false);
+  });
+
+  it.each([
+    { source: "api", target: "db" },
+    { source: "db", target: "api" },
+  ])("rejects repeated node pairs: %j", (connection) => {
+    const graph = validGraph();
+    graph.edges.push({ id: "duplicate", ...connection });
+    expect(graphSaveContentSchema.safeParse(graph).success).toBe(false);
+  });
+
+  it("allows cycles through distinct node pairs", () => {
+    const graph = validGraph();
+    graph.nodes.push({
+      id: "web",
+      position: { x: 0, y: 0 },
+      data: { label: "Web" },
+    });
     graph.edges.push(
-      { id: "reverse", source: "db", target: "api" },
-      { id: "self", source: "api", target: "api" },
+      { id: "db-web", source: "db", target: "web" },
+      { id: "web-api", source: "web", target: "api" },
     );
     expect(graphSaveContentSchema.safeParse(graph).success).toBe(true);
   });

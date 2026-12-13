@@ -1,6 +1,15 @@
 export { chatRequestSchema, chatResponseSchema } from "./chat.js";
 export type { ChatRequest, ChatResponse } from "./chat.js";
 export {
+  authProofOrigin,
+  authProofBaseUrl,
+  authProofConfigSchema,
+  authProofQuerySchema,
+  authProofCallbackSchema,
+  authProofSignInSchema,
+  authProofSignOutSchema,
+} from "./authProof.js";
+export {
   graphSaveContentSchema,
   graphIdSchema,
   graphQuerySchema,

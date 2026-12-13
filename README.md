@@ -18,6 +18,11 @@ starts Graphwise after the database is ready. The app runs as a non-root user.
 For hot reload, testing, and configuration, see [Development](docs/development.md).
 For pipeline behavior and publishing, see [CI/CD](docs/ci-cd.md).
 For free hosting and automatic releases, see [Deployment](docs/deployment.md).
+The separate [Managed Auth proof](docs/auth-proof.md) runs only on localhost
+against an isolated Neon branch. `AUTH_PROOF_BASE_URL` selects that branch's
+public Auth URL; optional `AUTH_PROOF_COOKIE_SECRET` keeps proof sessions valid
+across local restarts (otherwise a fresh random secret is generated per run).
+Supply these through the process environment, never committed environment files.
 
 Deployment uses repository variable `DEPLOY_ENABLED` and production-environment
 variables `RENDER_SERVICE_ID` and `PRODUCTION_URL`. Its secrets are

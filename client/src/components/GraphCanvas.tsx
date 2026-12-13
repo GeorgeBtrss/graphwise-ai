@@ -60,6 +60,15 @@ export function GraphCanvas() {
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
+        onNodeDragStart={() => useGraphStore.getState().beginGroup()}
+        onNodeDragStop={() => useGraphStore.getState().endGroup()}
+        onSelectionDragStart={() => useGraphStore.getState().beginGroup()}
+        onSelectionDragStop={() => useGraphStore.getState().endGroup()}
+        onBeforeDelete={() => {
+          useGraphStore.getState().beginGroup();
+          return Promise.resolve(true);
+        }}
+        onDelete={() => useGraphStore.getState().endGroup()}
         isValidConnection={isValidConnection}
         onConnect={(connection) => {
           if (!isValidConnection(connection)) return;

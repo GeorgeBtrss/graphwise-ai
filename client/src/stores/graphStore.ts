@@ -9,17 +9,34 @@ type GraphState = {
   revision: number;
   nodes: Node<{ label: string }>[];
   edges: Edge[];
+  past: GraphSaveContent[];
+  future: GraphSaveContent[];
+  savedContent: GraphSaveContent | null;
+  group: { before: GraphSaveContent; recorded: boolean } | null;
   reset: (graph?: GraphResponse) => void;
   edit: (patch: Partial<Pick<GraphState, "nodes" | "edges" | "name">>) => void;
+  beginGroup: () => void;
+  endGroup: () => void;
+  undo: () => void;
+  redo: () => void;
+  markSaved: (graph: GraphResponse, revision: number) => void;
 };
 
-export const useGraphStore = create<GraphState>((set) => ({
+function sameContent(a: GraphSaveContent, b: GraphSaveContent | null) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+export const useGraphStore = create<GraphState>((set, get) => ({
   id: null,
   name: "Untitled graph",
   dirty: false,
   revision: 0,
   nodes: [],
   edges: [],
+  past: [],
+  future: [],
+  savedContent: null,
+  group: null,
   reset: (graph) =>
     set((state) => ({
       id: graph?.id ?? null,
@@ -28,13 +45,89 @@ export const useGraphStore = create<GraphState>((set) => ({
       edges: graph?.edges ?? [],
       dirty: false,
       revision: state.revision + 1,
+      past: [],
+      future: [],
+      group: null,
+      savedContent: graph ? saveContent(graph) : null,
     })),
   edit: (patch) =>
-    set((state) => ({ ...patch, dirty: true, revision: state.revision + 1 })),
+    set((state) => {
+      const before = saveContent(state);
+      const after = saveContent({ ...state, ...patch });
+      if (sameContent(before, after)) return patch;
+      return {
+        ...patch,
+        past: state.group?.recorded
+          ? state.past
+          : [...state.past, before].slice(-100),
+        future: [],
+        group: state.group ? { ...state.group, recorded: true } : null,
+        dirty: !sameContent(after, state.savedContent),
+        revision: state.revision + 1,
+      };
+    }),
+  beginGroup: () => {
+    get().endGroup();
+    set({ group: { before: saveContent(get()), recorded: false } });
+  },
+  endGroup: () =>
+    set((state) => ({
+      // A text edit or drag that returns to its starting point has no undo step.
+      past:
+        state.group?.recorded &&
+        sameContent(saveContent(state), state.group.before)
+          ? state.past.slice(0, -1)
+          : state.past,
+      group: null,
+    })),
+  undo: () => {
+    get().endGroup();
+    set((state) => {
+      const previous = state.past.at(-1);
+      if (!previous) return state;
+      return {
+        ...previous,
+        past: state.past.slice(0, -1),
+        future: [saveContent(state), ...state.future].slice(0, 100),
+        dirty: !sameContent(previous, state.savedContent),
+        revision: state.revision + 1,
+      };
+    });
+  },
+  redo: () => {
+    get().endGroup();
+    set((state) => {
+      const next = state.future[0];
+      if (!next) return state;
+      return {
+        ...next,
+        past: [...state.past, saveContent(state)].slice(-100),
+        future: state.future.slice(1),
+        dirty: !sameContent(next, state.savedContent),
+        revision: state.revision + 1,
+      };
+    });
+  },
+  markSaved: (graph, revision) =>
+    set((state) => {
+      const savedContent = saveContent(graph);
+      // The response acknowledges the submitted revision, not edits made while awaiting it.
+      const current =
+        state.revision === revision ? savedContent : saveContent(state);
+      return {
+        ...(state.revision === revision ? savedContent : {}),
+        id: graph.id,
+        savedContent,
+        dirty: !sameContent(current, savedContent),
+      };
+    }),
 }));
 
-export function graphSaveContent(): GraphSaveContent {
-  const { name, nodes, edges } = useGraphStore.getState();
+function saveContent({
+  name,
+  nodes,
+  edges,
+}: Pick<GraphState, "name" | "nodes" | "edges">): GraphSaveContent {
   // React Flow adds selection and measurements; persist only the shared contract.
   return {
     name,
@@ -45,4 +138,8 @@ export function graphSaveContent(): GraphSaveContent {
     })),
     edges: edges.map(({ id, source, target }) => ({ id, source, target })),
   };
+}
+
+export function graphSaveContent(): GraphSaveContent {
+  return saveContent(useGraphStore.getState());
 }

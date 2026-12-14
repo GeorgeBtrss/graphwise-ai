@@ -73,3 +73,17 @@ uses a separate project volume so existing local graphs remain untouched. Its
 port override requires Docker Compose 2.24.4 or newer. These browser tests use
 the production frontend served by Hono; they do not start a Vite development
 server. The final command stops the test stack and retains its volume.
+
+The Docker build deploys server production dependencies with `--no-optional`.
+Better Auth's optional peers otherwise pull workspace development tools such as
+Drizzle Kit and Vitest into the runtime, including old esbuild binaries. Drizzle
+ORM and Postgres remain direct runtime dependencies; compiled migrations use
+the ORM migrator, not Drizzle Kit. Development and migration-generation tools
+remain available in the build workspace.
+
+`infra/check-runtime.mjs` fails the image build if known development tools remain
+in the deployed tree or the deployed auth/database modules cannot load. The
+container migration and browser checks verify behavior with optional packages
+omitted. Trivy still scans the final image and fails on HIGH/CRITICAL findings;
+no scanner exclusions or vulnerability suppressions are used. Revisit runtime
+packaging if a future feature requires an optional native dependency.

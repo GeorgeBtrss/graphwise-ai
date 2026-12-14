@@ -9,15 +9,16 @@ export class GraphNotFoundError extends Error {
 
 export function createGraphService(repository: GraphRepository) {
   return {
-    list: () => repository.list(),
-    create: (content: GraphSaveContent) => repository.create(content),
-    async get(id: string) {
-      const graph = await repository.find(id);
+    list: (ownerId: string) => repository.list(ownerId),
+    create: (ownerId: string, content: GraphSaveContent) =>
+      repository.create(ownerId, content),
+    async get(ownerId: string, id: string) {
+      const graph = await repository.find(ownerId, id);
       if (!graph) throw new GraphNotFoundError();
       return graph;
     },
-    async update(id: string, content: GraphSaveContent) {
-      const graph = await repository.update(id, content);
+    async update(ownerId: string, id: string, content: GraphSaveContent) {
+      const graph = await repository.update(ownerId, id, content);
       if (!graph) throw new GraphNotFoundError();
       return graph;
     },

@@ -104,3 +104,40 @@ Installation currently reports an upstream peer mismatch: the SDK pins
 `@better-fetch/fetch` to `1.3.2`, while resolved Better Auth core `1.7.30` requests
 `1.3.3`. No overrides or extra dependencies were added to hide it. Record actual
 integration results before choosing whether this version is ready for rollout.
+
+## Follow-up investigation (December 14, 2026)
+
+The proof previously ignored OAuth errors returned in the page URL. It now shows
+an allowlisted recovery message for `state_mismatch` and
+`state_security_mismatch`, and a generic message for other errors. Retrying clears
+the stale error parameters and invokes a fresh SDK sign-in request. Provider error
+details are not echoed. OAuth state validation remains enabled and unchanged.
+Browser regressions cover the message after reload, denied protected access,
+fresh retry, and unknown errors without reflecting callback details.
+The retry regression stubs only the sign-in endpoint response; it verifies the
+fresh SDK request and error cleanup, not a new GitHub OAuth round trip.
+
+The original managed-service state failure cannot be diagnosed conclusively:
+the branch's Auth log query returned `telemetry_not_enabled` because telemetry is
+unavailable in its region. Better Auth documents expiry, replay, and concurrent
+flows as possible causes in its [state mismatch reference](https://better-auth.com/docs/reference/errors/state_mismatch).
+The later successful fresh sign-in does not establish which caused the first failure.
+
+The dependency warning is a separate confirmed upstream packaging issue, tracked
+in [neon-pkgs #1334](https://github.com/neondatabase/neon-pkgs/issues/1334).
+Published `@neon/auth@0.8.2` pins Fetch `1.3.2` but permits Better Auth `1.7.30`,
+whose core and OAuth provider require Fetch `1.3.3`. Version `0.8.1` has the same
+ranges. The upstream main-branch manifest aligns Fetch to `1.3.3`, but `0.8.2`
+remains the latest published SDK. A pnpm transitive-only lockfile update did not
+resolve the conflict or change the lockfile. No overrides, extra dependencies,
+peer-warning suppression, or unpublished SDK builds were introduced.
+
+**Accounts rollout remains blocked on a supported published SDK dependency fix.**
+The UI recovery fix does not resolve that packaging conflict or prove the cause
+of the historical OAuth error. Production configuration and deployment remain
+unchanged.
+
+Follow-up checks passed: lint, typecheck, all 68 unit tests, all five isolated
+proof browser tests, the normal build, and the dedicated proof build. The two
+new browser regressions failed before the UI fix and passed afterward. Read-only
+production checks returned `/health` 200 (`ok`) and `/api/proof/private` 404.

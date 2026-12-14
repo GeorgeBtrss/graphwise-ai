@@ -12,19 +12,31 @@ export function AuthProof() {
   const { data: session, isPending } = auth.useSession();
   const [result, setResult] = useState("");
   const [busy, setBusy] = useState(false);
+  const [oauthError, setOauthError] = useState(() => {
+    const error = new URLSearchParams(window.location.search).get("error");
+    if (!error) return "";
+    return error === "state_mismatch" || error === "state_security_mismatch"
+      ? "Sign-in expired or could not be verified. Start a new GitHub sign-in."
+      : "Sign-in failed. Try again.";
+  });
   useEffect(() => {
     setResult("");
   }, [session?.user.id]);
   async function signIn() {
     setBusy(true);
     setResult("");
+    setOauthError("");
+    const url = new URL(window.location.href);
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_description");
+    window.history.replaceState(null, "", url);
     try {
       const response = await auth.signIn.social({
         provider: "github",
         callbackURL: `${authProofOrigin}/api/proof/callback`,
         errorCallbackURL: `${authProofOrigin}/auth-proof.html`,
       });
-      if (response.error) setResult(response.error.message ?? "Sign-in failed");
+      if (response.error) setResult("Sign-in failed. Try again.");
     } catch {
       setResult("Sign-in failed");
     } finally {
@@ -71,6 +83,7 @@ export function AuthProof() {
             ? `Signed in as ${session.user.name}`
             : "Signed out"}
       </p>
+      {oauthError && <p role="alert">{oauthError}</p>}
       <button disabled={busy || isPending} onClick={() => void signIn()}>
         Continue with GitHub
       </button>{" "}

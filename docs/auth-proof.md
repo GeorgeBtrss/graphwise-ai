@@ -70,16 +70,27 @@ exercise the actual SDK proxy against upstream response fixtures, including expi
 revocation, multiple cookies, and provider failures.
 
 Real GitHub sign-in, authenticated reload, protected access, sign-out, and denial
-after sign-out must also be tested manually once GitHub credentials are configured.
-Those checks cannot be replaced by mocked OAuth responses.
+after sign-out were verified manually against the isolated branch on December 13,
+2026. Those checks used the real provider, not mocked OAuth responses.
 
 Results so far: lint, typecheck, the normal production build, the separate proof
 build, all 68 unit tests, and all three real-branch browser tests passed. The SDK
 fixture tests also validate OAuth verifier exchange, signed-cookie integrity,
 expiry/revocation handling, and multi-cookie sign-out. Production `/health` still
 returns `ok`, production `/api/proof/private` returns 404, and Neon reports Auth
-is not enabled on the production branch. Real GitHub sign-in and authenticated
-reload/sign-out remain pending the proof branch's GitHub OAuth credentials.
+is not enabled on the production branch.
+
+The first returned OAuth attempt had `error=state_mismatch` and remained signed
+out; protected access correctly returned 401. A fresh sign-in completed using the
+already-authorized GitHub account, without bypassing state validation. The proof
+then showed the signed-in user, and the protected endpoint returned 200. Reloading
+restored the session and protected access still returned 200. Sign-out changed the
+UI to signed out and protected access returned 401, both immediately and after a
+further reload. The earlier state mismatch's cause was not established; do not
+describe the first attempt as successful or claim every OAuth edge case is covered.
+
+Only the proof branch and localhost services were used. No production deployment,
+production Auth enablement, graph access, or ownership migration was performed.
 
 ## SDK findings
 

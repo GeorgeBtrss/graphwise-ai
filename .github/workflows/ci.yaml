@@ -56,6 +56,8 @@ jobs:
         run: docker compose up --build --detach --wait --wait-timeout 180
       - name: Browser tests against production image
         run: pnpm test:e2e:compose
+      - name: Verify database ownership isolation
+        run: docker compose exec -T app /nodejs/bin/node --input-type=module < tests/accounts-postgres.mjs
       - name: Scan production image
         run: >-
           docker run --rm

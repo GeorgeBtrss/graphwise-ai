@@ -14,6 +14,12 @@ docker compose up --build
 
 Open http://localhost:3001. Compose starts Postgres, applies migrations, and
 starts Graphwise after the database is ready. The app runs as a non-root user.
+Graph access requires GitHub sign-in. Configure `AUTH_BASE_URL` (the managed
+Auth URL), `APP_ORIGIN` (the exact browser origin), and `AUTH_COOKIE_SECRET`
+(32+ random characters) in the process environment. Without auth configuration,
+health remains available but graph access fails closed. For this milestone,
+use only the isolated Auth branch; production has not been configured or deployed.
+See [Accounts and private graphs](docs/accounts.md) for testing and rollout limits.
 
 For hot reload, testing, and configuration, see [Development](docs/development.md).
 For pipeline behavior and publishing, see [CI/CD](docs/ci-cd.md).

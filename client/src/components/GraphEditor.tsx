@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
 
 export function GraphEditor({ onClose }: { onClose: () => void }) {
+  const active = useRef(true);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
   const dirty = useGraphStore((s) => s.dirty);
@@ -51,6 +58,7 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
         useGraphStore.getState().id,
         graphSaveContent(),
       );
+      if (!active.current) return;
       useGraphStore.getState().markSaved(graph, revision);
       setMessage("Graph saved");
     } catch (error) {

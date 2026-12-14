@@ -8,6 +8,8 @@ import {
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   const response = await fetch(`/api/graphs${path}`, init);
   if (!response.ok) {
+    if (response.status === 401)
+      window.dispatchEvent(new Event("graphwise:unauthorized"));
     const body: unknown = await response.json().catch(() => null);
     const message =
       body &&

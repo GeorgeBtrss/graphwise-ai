@@ -100,10 +100,9 @@ signing ourselves. The toolkit is beta; keep the version pinned for this proof.
 The private endpoint forces upstream session verification instead of trusting a
 cached session-data cookie. Auth/session tokens are not returned by that endpoint.
 
-Installation currently reports an upstream peer mismatch: the SDK pins
+Before the workaround below, installation reported an upstream peer mismatch: the SDK pins
 `@better-fetch/fetch` to `1.3.2`, while resolved Better Auth core `1.7.30` requests
-`1.3.3`. No overrides or extra dependencies were added to hide it. Record actual
-integration results before choosing whether this version is ready for rollout.
+`1.3.3`. The approved scoped override below now resolves that mismatch in the proof.
 
 ## Follow-up investigation (December 14, 2026)
 
@@ -132,12 +131,48 @@ remains the latest published SDK. A pnpm transitive-only lockfile update did not
 resolve the conflict or change the lockfile. No overrides, extra dependencies,
 peer-warning suppression, or unpublished SDK builds were introduced.
 
-**Accounts rollout remains blocked on a supported published SDK dependency fix.**
-The UI recovery fix does not resolve that packaging conflict or prove the cause
-of the historical OAuth error. Production configuration and deployment remain
-unchanged.
+At this stage, accounts rollout was paused pending a dependency fix. The UI
+recovery fix alone did not resolve that packaging conflict or prove the cause
+of the historical OAuth error. The approved workaround below addresses the
+dependency conflict; production remains unchanged.
 
 Follow-up checks passed: lint, typecheck, all 68 unit tests, all five isolated
 proof browser tests, the normal build, and the dedicated proof build. The two
 new browser regressions failed before the UI fix and passed afterward. Read-only
 production checks returned `/health` 200 (`ok`) and `/api/proof/private` 404.
+
+## Approved scoped dependency workaround
+
+On December 14, 2026, the owner approved this temporary pnpm workspace override:
+
+```yaml
+overrides:
+  "@neon/auth@0.8.2>@better-fetch/fetch": "1.3.3"
+```
+
+It changes only the SDK's Fetch dependency to match Better Auth's exact peer
+requirement and the Fetch version in Neon's upstream main-branch manifest.
+The SDK stays at `0.8.2`; no direct dependencies, bare Better Auth client,
+unpublished builds, or warning suppression were added. This is a locally
+validated workaround, not an official published SDK fix. The regenerated
+lockfile no longer includes Fetch `1.3.2`.
+
+After restarting both proof services and refreshing Vite's dependency cache,
+a fresh real GitHub sign-in completed on the first attempt. The signed-in user
+had protected access (200); reload restored the session and access remained 200.
+Sign-out returned the UI to signed out and protected access to 401. A further
+reload remained signed out with protected access denied (401). The browser used
+the already-authorized GitHub account, with no mocked OAuth responses. This
+does not establish the cause of the earlier historical state mismatch.
+
+Validation passed with the override: fresh strict peer installation and frozen
+lockfile strict installation (no peer warnings), lint, typecheck, all 68 unit
+tests, all five proof browser tests, and both the normal and dedicated proof
+builds. Production read-only checks still returned health `ok` and proof route
+404. No Dockerfiles, workflows, production settings, or database schemas changed.
+
+To remove the workaround: inspect a newer published SDK's manifest, upgrade the
+SDK in both workspaces, delete this exact override, regenerate the lockfile, and
+repeat strict installation, checks, and the real provider flow on the isolated
+branch before proposing any production rollout. Do not remove the override while
+the published SDK still selects incompatible peers.

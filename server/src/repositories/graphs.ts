@@ -33,6 +33,31 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
       if (!graph) throw new Error("Graph insert returned no record");
       return graph;
     },
+    async rename(ownerId: string, id: string, name: string) {
+      const [row] = await db
+        .update(graphs)
+        .set({ name, updatedAt: new Date() })
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
+        .returning({ id: graphs.id });
+      return row;
+    },
+    async duplicate(ownerId: string, id: string, name: string) {
+      // Copy a single saved snapshot. Sharing, folder and identity use fresh defaults.
+      const [row] = await db.execute<{ id: string }>(sql`
+        INSERT INTO graphs (owner_id, name, version, nodes, edges, labels)
+        SELECT owner_id, ${name}, version, nodes, edges, labels
+        FROM graphs WHERE id = ${id} AND owner_id = ${ownerId}
+        RETURNING id
+      `);
+      return row;
+    },
+    async remove(ownerId: string, id: string) {
+      const [row] = await db
+        .delete(graphs)
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
+        .returning({ id: graphs.id });
+      return row;
+    },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
       // Only editor content is writable; ownership, sharing, and labels survive saves.
       const [graph] = await db

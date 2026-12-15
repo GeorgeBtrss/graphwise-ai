@@ -61,3 +61,45 @@
   background: transparent;
   color: #bae6fd;
 }
+.graph-actions {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 2;
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 12px;
+  width: 10rem;
+  padding: 0.35rem;
+  box-shadow: 0 12px 32px #0006;
+}
+.graph-actions button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  border: 0;
+}
+.graph-actions button:last-child {
+  color: #fda4af;
+}
+.workspace dialog {
+  margin: auto;
+  color: inherit;
+  background: #0f172a;
+  padding: 1.5rem;
+  border: 1px solid #334155;
+  border-radius: 16px;
+  width: min(26rem, 92vw);
+  overflow-wrap: anywhere;
+}
+.workspace dialog::backdrop {
+  background: #020617cc;
+}
+.workspace button.danger {
+  background: #be123c;
+  border: 0;
+  color: white;
+}
+.workspace button.danger:hover:not(:disabled) {
+  background: #9f1239;
+}

@@ -110,6 +110,10 @@ export function GraphWorkspace({
                 graph={graph}
                 disabled={loading}
                 onOpen={onOpen}
+                onChanged={(name) => {
+                  if (name && !name.toLowerCase().includes(term)) setSearch("");
+                  onRefresh();
+                }}
               />
             ))}
           </ul>

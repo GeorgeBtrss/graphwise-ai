@@ -11,6 +11,7 @@ export {
 } from "./authProof.js";
 export {
   graphSaveContentSchema,
+  graphNameSchema,
   graphIdSchema,
   graphQuerySchema,
   graphResponseSchema,

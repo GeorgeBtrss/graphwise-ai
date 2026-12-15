@@ -1,5 +1,5 @@
 import type { GraphSaveContent } from "@graphwise/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
@@ -10,6 +10,8 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
         .select({
           id: graphs.id,
           name: graphs.name,
+          nodeCount: sql<number>`jsonb_array_length(${graphs.nodes})`,
+          edgeCount: sql<number>`jsonb_array_length(${graphs.edges})`,
           createdAt: graphs.createdAt,
           updatedAt: graphs.updatedAt,
         })

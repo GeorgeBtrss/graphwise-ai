@@ -19,7 +19,7 @@ const graph = {
   updatedAt: new Date(),
 };
 const repository = {
-  list: vi.fn(async () => [graph]),
+  list: vi.fn(async () => [{ ...graph, nodeCount: 0, edgeCount: 0 }]),
   find: vi.fn<GraphRepository["find"]>(async () => graph),
   create: vi.fn(async () => graph),
   update: vi.fn<GraphRepository["update"]>(async () => graph),

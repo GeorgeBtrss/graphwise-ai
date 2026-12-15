@@ -1,6 +1,8 @@
 # Isolated Managed Auth proof
 
-This is an integration experiment, not an accounts rollout. Nothing mounts the
+The original GitHub integration experiment remains available for isolated
+debugging. See [accounts](accounts.md) for the deployed flow. Results below
+describe the proof at the time of testing. Nothing mounts the
 proof routes in `server/src/app.ts`, and the production frontend does not import
 the proof page. The standalone server binds only to `127.0.0.1:3401`, refuses
 `NODE_ENV=production`, and accepts only the isolated branch's Auth URL. It never
@@ -8,7 +10,7 @@ connects to the graph database or changes graph ownership.
 
 ## Isolation
 
-- Git branch: `codex/neon-auth-proof`
+- Original Git branch: `codex/neon-auth-proof` (merged in PR #5)
 - Neon project: `tiny-dust-81779097` (`graphwise`)
 - Proof branch: `br-steep-forest-bf9s9p6z` (`graphwise-auth-proof`)
 - Production branch remains `br-orange-smoke-bfm81fk0` and is not configured for Auth.

@@ -79,6 +79,13 @@ test("accounts isolate graph lists and IDs, and sign-out clears the editor", asy
     .newContext({ baseURL, extraHTTPHeaders: { Origin: baseURL! } });
   try {
     await other.request.get("http://localhost:3501/test/session?user=b");
+    const path = `/api/graphs/${graph.id}`;
+    const change = { data: { name: "Blocked" } };
+    expect((await other.request.patch(path, change)).status()).toBe(404);
+    expect(
+      (await other.request.post(path + "/duplicate", change)).status(),
+    ).toBe(404);
+    expect((await other.request.delete(path)).status()).toBe(404);
     expect((await other.request.get(`/api/graphs/${graph.id}`)).status()).toBe(
       404,
     );

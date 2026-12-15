@@ -18,14 +18,32 @@ Missing configuration never enables anonymous graphs. Partial configuration
 fails validation. Public health remains available without auth configuration.
 The SDK owns OAuth exchange and cookies. Graph endpoints always verify sessions
 upstream, reject missing/expired sessions (401), and fail closed on provider
-errors (503). POST/PUT require the configured Origin. Responses are not cached.
+errors (503). POST, PUT, PATCH and DELETE require the configured Origin.
+Responses are not cached.
 Only GitHub sign-in, sign-out, session reads, and the SDK callback are exposed.
 
 `app_users` maps unique managed Auth subjects to application UUIDs without
 copying credentials. Graph creation derives ownership from that verified account.
-List/read/update queries filter by owner; inaccessible IDs return 404. Bodies
+All graph operations filter by owner. Inaccessible IDs return 404. Bodies
 cannot set owner, collaborator, folder, or sharing metadata. Collaborators and
 share slugs grant no access in this milestone. Chat requires authentication too.
+
+## Workspace API
+
+The list includes `nodeCount` and `edgeCount` calculated in PostgreSQL.
+The browser filters and sorts these summaries locally. Opening a graph still
+uses the full graph response.
+
+| Request | Body | Success |
+| --- | --- | --- |
+| `PATCH /api/graphs/:id` | Only `name` | 200 with graph ID |
+| `POST /api/graphs/:id/duplicate` | Only `name` | 201 with new ID and Location header |
+| `DELETE /api/graphs/:id` | None | 204 with no body |
+
+Names are trimmed and must contain 1–120 characters. Duplication reads the
+owned graph and inserts the copy in a single statement. The new graph keeps
+the original format version, content and labels. The database supplies fresh
+identity and timestamps and defaults for sharing and folder fields.
 
 ## Existing graphs
 

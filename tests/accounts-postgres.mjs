@@ -36,8 +36,23 @@ try {
     false,
   );
   const legacyId = randomUUID();
+  await db.$client`update graphs set labels = '[{"name":"Service"}]', collaborators = '["viewer"]', share_slug = ${randomUUID()}, folder_id = ${randomUUID()} where id = ${created.id}`;
+  const copy = await graphs.duplicate(a, created.id, "Copy");
+  const saved = await graphs.find(a, copy.id);
+  assert.deepEqual(saved.labels, [{ name: "Service" }]);
+  assert.deepEqual(saved.collaborators, []);
+  assert.equal(saved.shareSlug, null);
+  assert.equal(saved.folderId, null);
+  assert.notEqual(copy.id, created.id);
+  await graphs.rename(a, copy.id, "Independent");
+  assert.equal((await graphs.find(a, created.id)).name, content.name);
+  await graphs.remove(a, copy.id);
+  assert.equal(await graphs.find(a, copy.id), undefined);
   await db.$client`insert into graphs (id, name, nodes, edges) values (${legacyId}, 'Ownerless fixture', '[]', '[]')`;
   for (const owner of [a, b]) {
+    assert.equal(await graphs.rename(owner, legacyId, "Blocked"), undefined);
+    assert.equal(await graphs.duplicate(owner, legacyId, "Blocked"), undefined);
+    assert.equal(await graphs.remove(owner, legacyId), undefined);
     assert.equal(await graphs.find(owner, legacyId), undefined);
     assert.equal(await graphs.update(owner, legacyId, content), undefined);
     assert.equal(

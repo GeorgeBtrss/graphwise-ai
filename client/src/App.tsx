@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { GraphSummary } from "@graphwise/shared";
 import { graphApi } from "./api/graphs";
 import { GraphEditor } from "./components/GraphEditor";
+import { GraphWorkspace } from "./components/workspace/GraphWorkspace";
 import { useGraphStore } from "./stores/graphStore";
 
 export function App() {
@@ -55,51 +56,22 @@ export function App() {
     }
   }
   return (
-    <main className="flex h-full flex-col bg-slate-950 text-slate-100">
+    <main className="flex min-h-0 flex-1 flex-col overflow-auto bg-slate-950 text-slate-100">
       {editing ? (
         <GraphEditor onClose={() => setEditing(false)} />
       ) : (
-        <section className="mx-auto w-full max-w-4xl space-y-6 p-8">
-          <h1 className="text-3xl font-semibold">Graphwise</h1>
-          <p className="text-slate-400">
-            Create and explore your architecture graphs.
-          </p>
-          <button
-            disabled={loading}
-            onClick={() => {
-              useGraphStore.getState().reset();
-              useGraphStore.setState({ dirty: true });
-              setEditing(true);
-            }}
-          >
-            Create graph
-          </button>
-          {loading && <p role="status">Loading graphs…</p>}
-          {error && (
-            <div role="alert">
-              {error}{" "}
-              <button onClick={() => setRefresh((value) => value + 1)}>
-                Retry
-              </button>
-            </div>
-          )}
-          {!loading && !error && graphs.length === 0 && (
-            <p>No saved graphs yet.</p>
-          )}
-          <ul className="space-y-3">
-            {graphs.map((graph) => (
-              <li key={graph.id}>
-                <button
-                  disabled={loading}
-                  className="w-full rounded border border-slate-700 p-4 text-left"
-                  onClick={() => void open(graph.id)}
-                >
-                  {graph.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <GraphWorkspace
+          graphs={graphs}
+          loading={loading}
+          error={error}
+          onOpen={open}
+          onRefresh={() => setRefresh((value) => value + 1)}
+          onCreate={() => {
+            useGraphStore.getState().reset();
+            useGraphStore.setState({ dirty: true });
+            setEditing(true);
+          }}
+        />
       )}
     </main>
   );

@@ -7,20 +7,30 @@ export class GraphNotFoundError extends Error {
   }
 }
 
+function requireGraph<T>(graph: T | undefined): T {
+  if (!graph) throw new GraphNotFoundError();
+  return graph;
+}
+
 export function createGraphService(repository: GraphRepository) {
   return {
     list: (ownerId: string) => repository.list(ownerId),
     create: (ownerId: string, content: GraphSaveContent) =>
       repository.create(ownerId, content),
     async get(ownerId: string, id: string) {
-      const graph = await repository.find(ownerId, id);
-      if (!graph) throw new GraphNotFoundError();
-      return graph;
+      return requireGraph(await repository.find(ownerId, id));
+    },
+    async rename(ownerId: string, id: string, name: string) {
+      return requireGraph(await repository.rename(ownerId, id, name));
+    },
+    async duplicate(ownerId: string, id: string, name: string) {
+      return requireGraph(await repository.duplicate(ownerId, id, name));
+    },
+    async remove(ownerId: string, id: string) {
+      requireGraph(await repository.remove(ownerId, id));
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
-      const graph = await repository.update(ownerId, id, content);
-      if (!graph) throw new GraphNotFoundError();
-      return graph;
+      return requireGraph(await repository.update(ownerId, id, content));
     },
   };
 }

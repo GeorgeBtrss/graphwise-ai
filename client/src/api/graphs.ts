@@ -1,5 +1,6 @@
 import {
   graphListSchema,
+  graphNameSchema,
   graphResponseSchema,
   graphSaveContentSchema,
   type GraphSaveContent,
@@ -20,10 +21,27 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
         : "Graph request failed";
     throw new Error(message);
   }
-  return response.json();
+  return response.status === 204 ? undefined : response.json();
 }
 
 export const graphApi = {
+  async rename(id: string, name: string) {
+    await request(`/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(graphNameSchema.parse({ name })),
+    });
+  },
+  async duplicate(id: string, name: string) {
+    await request(`/${id}/duplicate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(graphNameSchema.parse({ name })),
+    });
+  },
+  async remove(id: string) {
+    await request(`/${id}`, { method: "DELETE" });
+  },
   async list() {
     return graphListSchema.parse(await request(""));
   },

@@ -19,10 +19,13 @@ const graph = {
   updatedAt: new Date(),
 };
 const repository = {
-  list: vi.fn(async () => [graph]),
+  list: vi.fn(async () => [{ ...graph, nodeCount: 0, edgeCount: 0 }]),
   find: vi.fn<GraphRepository["find"]>(async () => graph),
   create: vi.fn(async () => graph),
   update: vi.fn<GraphRepository["update"]>(async () => graph),
+  rename: vi.fn<GraphRepository["rename"]>(async () => ({ id })),
+  duplicate: vi.fn<GraphRepository["duplicate"]>(async () => ({ id: ownerId })),
+  remove: vi.fn<GraphRepository["remove"]>(async () => ({ id })),
 };
 const service = createGraphService(repository);
 const ownerId = "00000000-0000-4000-8000-000000000002";
@@ -46,6 +49,52 @@ const json = (body: unknown, method = "POST") => ({
 
 describe("graph service and routes", () => {
   beforeEach(() => vi.clearAllMocks());
+  it("scopes workspace actions to the session and trims names", async () => {
+    const path = "/api/graphs/" + id;
+    expect(
+      (await app.request(path, json({ name: " New " }, "PATCH"))).status,
+    ).toBe(200);
+    expect(repository.rename).toHaveBeenCalledWith(ownerId, id, "New");
+    const copy = await app.request(
+      path + "/duplicate",
+      json({ name: " Copy " }),
+    );
+    expect(copy.status).toBe(201);
+    expect(copy.headers.get("Location")).toBe("/api/graphs/" + ownerId);
+    expect(repository.duplicate).toHaveBeenCalledWith(ownerId, id, "Copy");
+    expect((await app.request(path, json(undefined, "DELETE"))).status).toBe(
+      204,
+    );
+    expect(repository.remove).toHaveBeenCalledWith(ownerId, id);
+  });
+  it("hides inaccessible targets and rejects extra fields or invalid names", async () => {
+    const path = "/api/graphs/" + id;
+    for (const [suffix, method, action] of [
+      ["", "PATCH", "rename"],
+      ["/duplicate", "POST", "duplicate"],
+      ["", "DELETE", "remove"],
+    ] as const) {
+      for (const body of [
+        { name: "X", ownerId },
+        { name: " " },
+        { name: "a".repeat(121) },
+      ]) {
+        expect(
+          (await app.request(path + suffix, json(body, method))).status,
+        ).toBe(400);
+      }
+      expect(repository[action]).not.toHaveBeenCalled();
+      repository[action].mockResolvedValueOnce(undefined);
+      expect(
+        (
+          await app.request(
+            path + suffix,
+            json(method === "DELETE" ? undefined : { name: "Test" }, method),
+          )
+        ).status,
+      ).toBe(404);
+    }
+  });
   it("creates, lists, fetches, and updates through the service", async () => {
     expect((await app.request("/api/graphs", json(content))).status).toBe(201);
     expect(repository.create).toHaveBeenCalledWith(ownerId, content);

@@ -19,10 +19,14 @@ const edgeSchema = z.strictObject({
   target: idSchema,
 });
 
+export const graphNameSchema = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+});
+
 // Server-owned metadata and transient canvas state are not save content.
 export const graphSaveContentSchema = z
   .strictObject({
-    name: z.string().trim().min(1).max(120),
+    ...graphNameSchema.shape,
     nodes: z.array(nodeSchema).max(500),
     edges: z.array(edgeSchema).max(2000),
   })
@@ -83,13 +87,17 @@ export type GraphSaveContent = z.infer<typeof graphSaveContentSchema>;
 
 export const graphIdSchema = z.uuid();
 export const graphQuerySchema = z.strictObject({});
-export const graphSummarySchema = z.object({
+const graphMetadataSchema = z.object({
   id: graphIdSchema,
   name: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
-export const graphResponseSchema = graphSummarySchema.extend({
+export const graphSummarySchema = graphMetadataSchema.extend({
+  nodeCount: z.number().int().nonnegative(),
+  edgeCount: z.number().int().nonnegative(),
+});
+export const graphResponseSchema = graphMetadataSchema.extend({
   version: z.number().int().positive(),
   nodes: z.array(nodeSchema),
   edges: z.array(edgeSchema),

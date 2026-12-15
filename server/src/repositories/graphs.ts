@@ -1,5 +1,5 @@
 import type { GraphSaveContent } from "@graphwise/shared";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
@@ -10,6 +10,8 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
         .select({
           id: graphs.id,
           name: graphs.name,
+          nodeCount: sql<number>`jsonb_array_length(${graphs.nodes})`,
+          edgeCount: sql<number>`jsonb_array_length(${graphs.edges})`,
           createdAt: graphs.createdAt,
           updatedAt: graphs.updatedAt,
         })
@@ -30,6 +32,31 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
         .returning();
       if (!graph) throw new Error("Graph insert returned no record");
       return graph;
+    },
+    async rename(ownerId: string, id: string, name: string) {
+      const [row] = await db
+        .update(graphs)
+        .set({ name, updatedAt: new Date() })
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
+        .returning({ id: graphs.id });
+      return row;
+    },
+    async duplicate(ownerId: string, id: string, name: string) {
+      // Copy a single saved snapshot. Sharing, folder and identity use fresh defaults.
+      const [row] = await db.execute<{ id: string }>(sql`
+        INSERT INTO graphs (owner_id, name, version, nodes, edges, labels)
+        SELECT owner_id, ${name}, version, nodes, edges, labels
+        FROM graphs WHERE id = ${id} AND owner_id = ${ownerId}
+        RETURNING id
+      `);
+      return row;
+    },
+    async remove(ownerId: string, id: string) {
+      const [row] = await db
+        .delete(graphs)
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
+        .returning({ id: graphs.id });
+      return row;
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
       // Only editor content is writable; ownership, sharing, and labels survive saves.

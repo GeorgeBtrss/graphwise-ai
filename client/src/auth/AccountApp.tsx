@@ -90,10 +90,18 @@ export function AccountApp() {
   }
   return (
     <div className="flex h-full flex-col bg-slate-950 text-slate-100">
-      <header className="flex items-center gap-4 border-b border-slate-800 p-4">
+      <header className="flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-900/60 px-5 py-3">
         {account && (
           <>
-            <span>Signed in as {account.name}</span>
+            <strong className="mr-auto text-lg tracking-tight">
+              <span className="text-sky-300" aria-hidden="true">
+                ◇{" "}
+              </span>
+              Graphwise
+            </strong>
+            <span className="max-w-full truncate text-sm text-slate-300">
+              Signed in as {account.name}
+            </span>
             <button disabled={busy} onClick={() => void signOut()}>
               Sign out
             </button>

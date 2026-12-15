@@ -41,6 +41,16 @@ export function createApp(
   if (staticRoot) {
     // Missing API routes must stay 404 instead of returning the frontend shell.
     app.all("/api/*", (c) => c.json({ error: "Not found" }, 404));
+    app.use("/*", async (c, next) => {
+      await next();
+      if (!c.res.ok && c.res.status !== 304) return;
+      // Vite changes the bundle URL on rebuild. The HTML URL stays stable.
+      const versioned = /^\/assets\/[^/]+-[\w-]{8}\.(js|css)$/.test(c.req.path);
+      c.header(
+        "Cache-Control",
+        versioned ? "public, max-age=31536000, immutable" : "no-cache",
+      );
+    });
     app.use("/*", serveStatic({ root: staticRoot }));
   }
   return app;

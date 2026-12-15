@@ -42,6 +42,9 @@ it("fails closed without configuration and denies anonymous or forged sessions",
     vi.fn(async () => Response.json(null)),
   );
   const app = createApp(undefined, undefined, auth, config.origin);
+  const session = await app.request("/api/auth/session");
+  expect(session.status).toBe(200);
+  expect(session.headers.get("cache-control")).toBe("no-store");
   expect(
     (
       await app.request("/api/graphs", {

@@ -1,0 +1,63 @@
+.workspace {
+  width: min(100%, 70rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem);
+}
+.workspace :is(button, input, select) {
+  min-height: 44px;
+  border-radius: 10px;
+}
+.workspace :is(input, select) {
+  background: #0f172a;
+  border: 1px solid #334155;
+  padding: 0 1rem;
+}
+.workspace input[type="search"] {
+  padding-left: 3rem;
+}
+.workspace :focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 3px;
+}
+.workspace button.primary {
+  background: #7dd3fc;
+  border: 0;
+  color: #082f49;
+  font-weight: 600;
+  padding-inline: 1rem;
+}
+.workspace button.primary:hover:not(:disabled) {
+  background: #bae6fd;
+}
+.graph-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(125deg, #132136, #0f172a);
+  border: 1px solid #283952;
+  border-radius: 16px;
+  padding: 1.2rem;
+}
+.graph-card:hover,
+.graph-card:focus-within {
+  border-color: #4a7ca5;
+}
+.graph-card .open-graph {
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 600;
+  padding: 0;
+  margin-right: 2.5rem;
+  border: none;
+}
+.graph-card .open-graph::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+.graph-card .open-graph:hover:not(:disabled) {
+  background: transparent;
+  color: #bae6fd;
+}

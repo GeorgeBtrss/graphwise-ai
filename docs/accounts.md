@@ -1,9 +1,8 @@
 # Accounts and private graphs
 
-This milestone is isolated on `codex/neon-auth-proof`. Production Auth,
-production database migrations, deployment settings, and deployed code remain
-unchanged. Do not merge to main: the existing workflow automatically applies
-migrations and deploys after a main merge.
+GitHub sign-in and private graphs shipped in PR #5. Production uses Neon
+Managed Auth and the `0001_accounts.sql` migration. The [release workflow](deployment.md)
+applies pending migrations before deploying the tested image to Render.
 
 ## Configuration
 
@@ -33,7 +32,7 @@ share slugs grant no access in this milestone. Chat requires authentication too.
 The generated `0001_accounts.sql` migration adds accounts, an ownership foreign
 key, and an owner/update-time index. Legacy null owners remain null and never
 appear in authenticated lists or direct reads/updates. No automatic claiming
-is provided. Before a future production migration, audit non-null owner IDs:
+is provided. Before applying this migration to another database, audit non-null owner IDs:
 the foreign key deliberately rejects IDs without a matching application account.
 
 For explicit assignment later, review a concrete list of graph UUIDs and the
@@ -63,11 +62,10 @@ CI runs the same browser tests and PostgreSQL ownership assertions. The
 PostgreSQL script refuses any connection string other than the local Compose
 database. Normal `pnpm test` does not contact a managed Auth service.
 
-Before rollout, separately review production OAuth credentials, trusted domain,
-stable cookie secret, migration/backfill decision, and rollback. A code rollback
-to the old unauthenticated graph API would expose graphs again; keep the service
-inaccessible during such a rollback. No rollback or deployment is automated by
-this milestone's auth code.
+For a real two-account check, use separate browser profiles and disposable
+graphs. Verify that each account sees only its own list and receives 404 for
+the other account's graph ID. Sign out, reload, and verify that graph requests
+return 401. Keep session cookies and credentials out of reports.
 
 ## Verification results (December 14, 2026)
 
@@ -87,7 +85,9 @@ and the graph reopened with its node intact. Sign-out cleared the editor; reload
 stayed signed out. Two-account testing used the fixture, not two real GitHub
 accounts. The original historical OAuth state mismatch remains unexplained.
 
-Read-only production checks returned health `ok` and `/api/auth/session` 404.
-No production migration, Auth enablement, push, merge, or deployment occurred.
+After deployment, production GitHub sign-in, reload, save, reopen, undo/redo
+and sign-out passed with one account. Anonymous graph requests returned 401.
+All four pre-existing graphs remained unchanged and unassigned.
+
 The integrated localhost app and standalone proof both use port 5401; stop one
 before running the other.

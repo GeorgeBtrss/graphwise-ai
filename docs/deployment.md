@@ -41,8 +41,9 @@ when idle and has storage, compute, and network quotas.
 
 The initial Render service may become reachable before the database is
 migrated. The first enabled main-branch deployment below applies the schema
-before triggering the new release. Use demo data: accounts and per-user graph
-access controls are not implemented yet.
+before triggering the new release. Configure [GitHub sign-in](accounts.md)
+on Render with the production Auth URL, exact application origin and stable
+cookie secret. Health can pass even when authentication is unavailable.
 
 ## Each deployment
 
@@ -71,13 +72,28 @@ deployment, rerun the failed GitHub job; do not rebuild or manually move the
 commit tag. To stop future automatic releases, remove `DEPLOY_ENABLED` or set
 it to `false`.
 
+## Verify a release
+
+Open the site normally and confirm the HTML revalidates (`Cache-Control: no-cache`).
+Only Vite JS and CSS bundles under `/assets/` with an eight-character hash
+receive a one-year immutable lifetime. Keep unversioned files outside this
+naming pattern. Already-open tabs need a navigation or reload to pick up a
+release. Save edits before refreshing. A page cached before this policy first
+ships may need a one-time hard refresh.
+
+Check that signed-out graph requests return 401 and session responses use
+`no-store`. Sign in, reopen a saved graph after reload, then sign out and
+confirm the workspace clears.
+
 ## Failures and rollback
 
 A failed migration does not trigger a Render deployment. A failed Render
 release or health check fails CI. The script never automatically rolls back
 the database: future schema changes must remain compatible with the previously
 running app until the new release is healthy. Use Render's dashboard to select
-a previous working deploy when needed, and check its schema compatibility.
+a previous working deploy only after checking schema and access compatibility.
+Restrict public access before any rollback to a version without authentication.
+Keep access restricted until owner checks are verified again.
 
 Resources: [Render image deployment](https://render.com/docs/deploying-an-image),
 [Render Free limits](https://render.com/docs/free), and

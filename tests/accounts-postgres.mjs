@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { createDb } from "/app/dist/db/client.js";
 import { createAccountRepository } from "/app/dist/repositories/accounts.js";
 import { createGraphRepository } from "/app/dist/repositories/graphs.js";
+import { createOrganizationRepository } from "/app/dist/repositories/organization.js";
 
 assert.equal(
   process.env.DATABASE_URL,
@@ -36,13 +37,50 @@ try {
     false,
   );
   const legacyId = randomUUID();
-  await db.$client`update graphs set labels = '[{"name":"Service"}]', collaborators = '["viewer"]', share_slug = ${randomUUID()}, folder_id = ${randomUUID()} where id = ${created.id}`;
+  const org = createOrganizationRepository(db);
+  const folder = await org.saveFolder(a, { name: "One" });
+  const label = await org.saveLabel(a, { name: "Demo", color: "#72bc01" });
+  const other = await org.saveLabel(b, { name: "Demo", color: "#ffffff" });
+  await assert.rejects(graphs.create(b, { ...content, folderId: folder.id }));
+  await org.organize(a, created.id, {
+    folderId: folder.id,
+    labelIds: [label.id],
+    isFavorite: true,
+    pinned: true,
+  });
+  await assert.rejects(
+    org.organize(a, created.id, {
+      folderId: null,
+      labelIds: [other.id],
+      isFavorite: false,
+    }),
+  );
+  assert.equal(await org.organize(b, created.id, { pinned: false }), undefined);
+  await graphs.update(a, created.id, content);
+  const [summary] = await graphs.list(a);
+  assert.equal(summary.folderId, folder.id);
+  assert.equal(summary.isFavorite, true);
+  assert.ok(summary.pinnedAt);
+  assert.deepEqual(summary.labelIds, [label.id]);
+  await db.$client`update graphs set labels = '[{"name":"Service"}]', collaborators = '["viewer"]', share_slug = ${randomUUID()} where id = ${created.id}`;
   const copy = await graphs.duplicate(a, created.id, "Copy");
   const saved = await graphs.find(a, copy.id);
   assert.deepEqual(saved.labels, [{ name: "Service" }]);
   assert.deepEqual(saved.collaborators, []);
   assert.equal(saved.shareSlug, null);
   assert.equal(saved.folderId, null);
+  assert.equal(saved.isFavorite, false);
+  assert.equal(saved.pinnedAt, null);
+  assert.deepEqual(
+    (await graphs.list(a)).find((g) => g.id === copy.id).labelIds,
+    [],
+  );
+  await org.deleteFolder(a, folder.id);
+  await org.deleteLabel(a, label.id);
+  await org.deleteLabel(b, other.id);
+  const kept = (await graphs.list(a)).find((g) => g.id === created.id);
+  assert.equal(kept.folderId, null);
+  assert.deepEqual(kept.labelIds, []);
   assert.notEqual(copy.id, created.id);
   await graphs.rename(a, copy.id, "Independent");
   assert.equal((await graphs.find(a, created.id)).name, content.name);
@@ -50,6 +88,10 @@ try {
   assert.equal(await graphs.find(a, copy.id), undefined);
   await db.$client`insert into graphs (id, name, nodes, edges) values (${legacyId}, 'Ownerless fixture', '[]', '[]')`;
   for (const owner of [a, b]) {
+    assert.equal(
+      await org.organize(owner, legacyId, { isFavorite: true }),
+      undefined,
+    );
     assert.equal(await graphs.rename(owner, legacyId, "Blocked"), undefined);
     assert.equal(await graphs.duplicate(owner, legacyId, "Blocked"), undefined);
     assert.equal(await graphs.remove(owner, legacyId), undefined);

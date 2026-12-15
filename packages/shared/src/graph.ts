@@ -84,6 +84,10 @@ export const graphSaveContentSchema = z
   });
 
 export type GraphSaveContent = z.infer<typeof graphSaveContentSchema>;
+export const graphCreateSchema = graphSaveContentSchema.safeExtend({
+  folderId: z.uuid().optional(),
+});
+export type GraphCreateContent = z.infer<typeof graphCreateSchema>;
 
 export const graphIdSchema = z.uuid();
 export const graphQuerySchema = z.strictObject({});
@@ -94,6 +98,10 @@ const graphMetadataSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export const graphSummarySchema = graphMetadataSchema.extend({
+  folderId: z.uuid().nullable(),
+  labelIds: z.array(z.uuid()),
+  isFavorite: z.boolean(),
+  pinnedAt: z.iso.datetime().nullable(),
   nodeCount: z.number().int().nonnegative(),
   edgeCount: z.number().int().nonnegative(),
 });

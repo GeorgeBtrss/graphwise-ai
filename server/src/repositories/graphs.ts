@@ -1,4 +1,4 @@
-import type { GraphSaveContent } from "@graphwise/shared";
+import type { GraphSaveContent, GraphCreateContent } from "@graphwise/shared";
 import { and, desc, eq, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
@@ -10,6 +10,12 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
         .select({
           id: graphs.id,
           name: graphs.name,
+          folderId: graphs.folderId,
+          isFavorite: graphs.isFavorite,
+          pinnedAt: graphs.pinnedAt,
+          labelIds: sql<
+            string[]
+          >`coalesce((select json_agg(a.label_id order by a.label_id) from graph_workspace_labels a where a.graph_id=graphs.id and a.owner_id=graphs.owner_id), '[]'::json)`,
           nodeCount: sql<number>`jsonb_array_length(${graphs.nodes})`,
           edgeCount: sql<number>`jsonb_array_length(${graphs.edges})`,
           createdAt: graphs.createdAt,
@@ -25,7 +31,7 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
         .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)));
       return graph;
     },
-    async create(ownerId: string, content: GraphSaveContent) {
+    async create(ownerId: string, content: GraphCreateContent) {
       const [graph] = await db
         .insert(graphs)
         .values({ ...content, ownerId })

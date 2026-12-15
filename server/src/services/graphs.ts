@@ -1,4 +1,5 @@
-import type { GraphSaveContent } from "@graphwise/shared";
+import type { GraphSaveContent, GraphCreateContent } from "@graphwise/shared";
+import { workspaceWrite } from "./organization.js";
 import type { GraphRepository } from "../repositories/graphs.js";
 
 export class GraphNotFoundError extends Error {
@@ -15,8 +16,8 @@ function requireGraph<T>(graph: T | undefined): T {
 export function createGraphService(repository: GraphRepository) {
   return {
     list: (ownerId: string) => repository.list(ownerId),
-    create: (ownerId: string, content: GraphSaveContent) =>
-      repository.create(ownerId, content),
+    create: (ownerId: string, content: GraphCreateContent) =>
+      workspaceWrite(repository.create(ownerId, content)),
     async get(ownerId: string, id: string) {
       return requireGraph(await repository.find(ownerId, id));
     },

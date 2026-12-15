@@ -1,5 +1,6 @@
 import {
   graphIdSchema,
+  graphCreateSchema,
   graphNameSchema,
   graphQuerySchema,
   graphSaveContentSchema,
@@ -69,7 +70,7 @@ export function createGraphRoute(service: GraphService) {
     const body: unknown = await c.req.json().catch(() => {
       throw new HTTPException(400, { message: "Request body must be JSON" });
     });
-    const parsed = graphSaveContentSchema.safeParse(body);
+    const parsed = graphCreateSchema.safeParse(body);
     if (!parsed.success)
       throw new HTTPException(400, { message: "Invalid graph content" });
     const graph = await service.create(c.get("account").id, parsed.data);

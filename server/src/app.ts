@@ -1,4 +1,6 @@
 import { Hono } from "hono";
+import { organizationRoutes } from "./routes/organization.js";
+import type { OrganizationService } from "./services/organization.js";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { errorHandler } from "./middleware/error.js";
 import { chatRoute } from "./routes/chat.js";
@@ -12,6 +14,7 @@ export function createApp(
   staticRoot?: string,
   auth?: AuthAccess,
   origin?: string,
+  organization?: OrganizationService,
 ) {
   const app = new Hono<AuthEnv>();
   app.onError(errorHandler);
@@ -21,7 +24,7 @@ export function createApp(
     c.header("Cache-Control", "no-store");
     if (c.req.path.startsWith("/api/auth/"))
       return c.json({ error: "Authentication unavailable" }, 503);
-    if (!c.req.path.startsWith("/api/graphs") && c.req.path !== "/api/chat")
+    if (!/^\/api\/(graphs|folders|labels|chat)(\/|$)/.test(c.req.path))
       return next();
     if (!auth) return c.json({ error: "Authentication unavailable" }, 503);
     if (
@@ -37,6 +40,7 @@ export function createApp(
     await next();
   });
   app.route("/", chatRoute);
+  if (organization) app.route("/", organizationRoutes(organization));
   if (graphService) app.route("/", createGraphRoute(graphService));
   if (staticRoot) {
     // Missing API routes must stay 404 instead of returning the frontend shell.

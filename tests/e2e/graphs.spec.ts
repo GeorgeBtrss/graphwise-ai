@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { graphResponseSchema } from "../../packages/shared/src/graph";
 
 test("undo and redo group edits, restore deleted nodes and edges, and persist restored content", async ({

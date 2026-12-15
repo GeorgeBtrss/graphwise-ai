@@ -1,10 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GraphSummary } from "@graphwise/shared";
 import { graphApi } from "./api/graphs";
 import { GraphEditor } from "./components/GraphEditor";
 import { useGraphStore } from "./stores/graphStore";
 
 export function App() {
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [editing, setEditing] = useState(false);
   const [graphs, setGraphs] = useState<GraphSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +44,9 @@ export function App() {
     setLoading(true);
     setError("");
     try {
-      useGraphStore.getState().reset(await graphApi.get(id));
+      const graph = await graphApi.get(id);
+      if (!mounted.current) return;
+      useGraphStore.getState().reset(graph);
       setEditing(true);
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not open graph");

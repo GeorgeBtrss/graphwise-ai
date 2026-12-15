@@ -1,11 +1,11 @@
 import type { GraphSaveContent } from "@graphwise/shared";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
 export function createGraphRepository(db: ReturnType<typeof createDb>) {
   return {
-    list: () =>
+    list: (ownerId: string) =>
       db
         .select({
           id: graphs.id,
@@ -14,22 +14,29 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
           updatedAt: graphs.updatedAt,
         })
         .from(graphs)
+        .where(eq(graphs.ownerId, ownerId))
         .orderBy(desc(graphs.updatedAt), graphs.id),
-    async find(id: string) {
-      const [graph] = await db.select().from(graphs).where(eq(graphs.id, id));
+    async find(ownerId: string, id: string) {
+      const [graph] = await db
+        .select()
+        .from(graphs)
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)));
       return graph;
     },
-    async create(content: GraphSaveContent) {
-      const [graph] = await db.insert(graphs).values(content).returning();
+    async create(ownerId: string, content: GraphSaveContent) {
+      const [graph] = await db
+        .insert(graphs)
+        .values({ ...content, ownerId })
+        .returning();
       if (!graph) throw new Error("Graph insert returned no record");
       return graph;
     },
-    async update(id: string, content: GraphSaveContent) {
+    async update(ownerId: string, id: string, content: GraphSaveContent) {
       // Only editor content is writable; ownership, sharing, and labels survive saves.
       const [graph] = await db
         .update(graphs)
         .set({ ...content, updatedAt: new Date() })
-        .where(eq(graphs.id, id))
+        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
         .returning();
       return graph;
     },

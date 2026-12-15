@@ -9,8 +9,10 @@ RUN pnpm install --frozen-lockfile
 COPY client ./client
 COPY server ./server
 COPY packages ./packages
+COPY infra/check-runtime.mjs ./infra/check-runtime.mjs
 RUN pnpm build \
-    && pnpm --filter @graphwise/server deploy --legacy --prod /runtime
+    && pnpm --filter @graphwise/server deploy --legacy --prod --no-optional /runtime \
+    && node infra/check-runtime.mjs /runtime
 
 FROM gcr.io/distroless/nodejs22-debian13:nonroot@sha256:985b7a195968208e02e7af9713e0941b395b71a0cc861f218991076a73a28533 AS runtime
 ENV NODE_ENV=production PORT=3001

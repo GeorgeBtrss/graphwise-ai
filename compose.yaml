@@ -35,6 +35,9 @@ services:
       dockerfile: infra/Dockerfile
     environment:
       DATABASE_URL: postgres://graphwise:graphwise@postgres:5432/graphwise
+      AUTH_BASE_URL: ${AUTH_BASE_URL:-}
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3001}
+      AUTH_COOKIE_SECRET: ${AUTH_COOKIE_SECRET:-}
     ports:
       - "127.0.0.1:3001:3001"
     depends_on:

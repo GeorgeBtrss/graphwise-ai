@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   integer,
+  index,
   jsonb,
   pgTable,
   text,
@@ -10,6 +11,14 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+
+export const appUsers = pgTable("app_users", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  authUserId: text("auth_user_id").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const graphs = pgTable(
   "graphs",
@@ -26,7 +35,9 @@ export const graphs = pgTable(
       .default([])
       .notNull(),
     // Foreign keys follow when users and folders have their own tables.
-    ownerId: uuid("owner_id"),
+    ownerId: uuid("owner_id").references(() => appUsers.id, {
+      onDelete: "restrict",
+    }),
     folderId: uuid("folder_id"),
     shareSlug: text("share_slug").unique(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -38,6 +49,7 @@ export const graphs = pgTable(
       .notNull(),
   },
   (table) => [
+    index("graphs_owner_updated_idx").on(table.ownerId, table.updatedAt),
     check("graphs_name_not_blank", sql`${table.name} ~ '[^[:space:]]'`),
     check("graphs_version_positive", sql`${table.version} > 0`),
     check("graphs_nodes_array", sql`jsonb_typeof(${table.nodes}) = 'array'`),

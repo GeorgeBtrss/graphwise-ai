@@ -17,6 +17,7 @@
   "dependencies": {
     "@graphwise/shared": "workspace:*",
     "@hono/node-server": "^2.1.11",
+    "@neon/auth": "0.8.2",
     "drizzle-orm": "^0.45.4",
     "hono": "^5.0.0",
     "postgres": "^4.2.0"

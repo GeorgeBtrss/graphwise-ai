@@ -1,7 +1,18 @@
 services:
+  auth-fixture:
+    image: node:22.24.0-bookworm-slim
+    command: ["node", "/fixture/auth-fixture.mjs"]
+    volumes:
+      - ./tests/auth-fixture.mjs:/fixture/auth-fixture.mjs:ro
+    ports:
+      - "127.0.0.1:3501:3501"
   postgres:
     # Isolate the test database from an existing local Postgres on port 5432.
     ports: !reset []
   app:
+    environment:
+      AUTH_BASE_URL: http://auth-fixture:3501/auth
+      APP_ORIGIN: http://localhost:3301
+      AUTH_COOKIE_SECRET: isolated-test-secret-at-least-32-characters
     ports: !override
       - "127.0.0.1:3301:3001"

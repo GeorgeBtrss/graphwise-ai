@@ -1,7 +1,8 @@
 # Isolated Managed Auth proof
 
-The original GitHub integration experiment remains available for isolated
-debugging. See [accounts](accounts.md) for the deployed flow. Results below
+The proof's OAuth app and Neon branch have been retired. The original setup
+below is historical and its URLs no longer work. Use the [account test stack](accounts.md#tests)
+for local verification. Results below
 describe the proof at the time of testing. Nothing mounts the
 proof routes in `server/src/app.ts`, and the production frontend does not import
 the proof page. The standalone server binds only to `127.0.0.1:3401`, refuses

@@ -6,8 +6,11 @@ import {
   type GraphSaveContent,
 } from "@graphwise/shared";
 
-async function request(path: string, init?: RequestInit): Promise<unknown> {
-  const response = await fetch(`/api/graphs${path}`, init);
+export async function apiRequest(
+  path: string,
+  init?: RequestInit,
+): Promise<unknown> {
+  const response = await fetch(`/api${path}`, init);
   if (!response.ok) {
     if (response.status === 401)
       window.dispatchEvent(new Event("graphwise:unauthorized"));
@@ -24,6 +27,8 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   return response.status === 204 ? undefined : response.json();
 }
 
+const request = (path: string, init?: RequestInit) =>
+  apiRequest("/graphs" + path, init);
 export const graphApi = {
   async rename(id: string, name: string) {
     await request(`/${id}`, {
@@ -48,7 +53,7 @@ export const graphApi = {
   async get(id: string) {
     return graphResponseSchema.parse(await request(`/${id}`));
   },
-  async save(id: string | null, content: GraphSaveContent) {
+  async save(id: string | null, content: GraphSaveContent, folderId?: string) {
     const parsed = graphSaveContentSchema.safeParse(content);
     if (!parsed.success) {
       throw new Error(
@@ -59,7 +64,9 @@ export const graphApi = {
       await request(id ? `/${id}` : "", {
         method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(parsed.data),
+        body: JSON.stringify(
+          !id && folderId ? { ...parsed.data, folderId } : parsed.data,
+        ),
       }),
     );
   },

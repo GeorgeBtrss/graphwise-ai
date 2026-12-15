@@ -3,7 +3,13 @@ import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
 
-export function GraphEditor({ onClose }: { onClose: () => void }) {
+export function GraphEditor({
+  onClose,
+  folderId,
+}: {
+  onClose: () => void;
+  folderId?: string;
+}) {
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -57,6 +63,7 @@ export function GraphEditor({ onClose }: { onClose: () => void }) {
       const graph = await graphApi.save(
         useGraphStore.getState().id,
         graphSaveContent(),
+        folderId,
       );
       if (!active.current) return;
       useGraphStore.getState().markSaved(graph, revision);

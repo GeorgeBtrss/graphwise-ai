@@ -10,12 +10,23 @@ Search your private graphs by name or sort by last edit, creation date, or
 name. Each card shows the saved node and edge counts and the last edit time.
 Select the card to open the editor. Use its **⋯** button for these actions.
 
+- **Organize** moves the graph into one folder, assigns multiple workspace
+  labels and pins it above other matching graphs. The star toggles Favorites.
 - **Rename** changes only the name and edit time.
 - **Duplicate** creates an independent copy of the saved nodes, edges and
-  custom labels. Folder membership, collaborators and sharing links stay
-  with the original.
+  custom node labels. The copy starts unfiled with no workspace labels,
+  favorite, pin, collaborators or sharing link.
 - **Delete** permanently removes the named graph after confirmation.
   Editor undo cannot restore a deleted graph. Cancel or press Escape to back out.
+
+Create folders or labels in the sidebar. Select a folder before creating a
+graph to save it there. Deleting a folder moves its graphs to Unfiled.
+Deleting a label clears its assignments. Both operations preserve the graphs.
+
+Choose from 12 preset colours or open the custom picker when creating or
+editing a label. Select a label to filter the current view. Search and sort
+apply within that view and survive opening a graph and returning to the list.
+On narrow screens, scroll the workspace navigation horizontally.
 
 ## Quick start
 

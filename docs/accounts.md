@@ -45,6 +45,43 @@ owned graph and inserts the copy in a single statement. The new graph keeps
 the original format version, content and labels. The database supplies fresh
 identity and timestamps and defaults for sharing and folder fields.
 
+## Graph organization
+
+Folder and label resources use the same session and origin checks as graphs.
+GET lists only the current account's resources. POST creates a resource.
+PATCH and DELETE target its UUID. A name is trimmed, 1–48 characters, and
+unique within the account and resource type ignoring case. Conflicts return
+409. Labels also require a six-digit hex colour such as `#38bdf8` in `color`.
+PATCH on a label sends the complete name and colour pair.
+
+- `/api/folders` and `/api/folders/:id` manage flat folders.
+- `/api/labels` and `/api/labels/:id` manage reusable workspace labels.
+- `POST /api/graphs` optionally accepts a folder UUID in `folderId`.
+- `PATCH /api/graphs/:id/organization` accepts one or more of `folderId`
+  (UUID or null), `labelIds` (complete array of unique UUIDs), `isFavorite`
+  and `pinned` (booleans). Changes commit together. A successful write
+  returns 204. Missing or foreign targets return 404.
+
+Summaries include folderId, labelIds, isFavorite and pinnedAt. Organization
+changes preserve the last content edit time. Pinned and ordinary results
+each follow the selected sort. Editor saves cannot change organization.
+Workspace labels are separate from the graph's JSON node-label definitions.
+
+### Migration 0002
+
+Before deployment, check the destination with
+`SELECT count(*) FROM graphs WHERE folder_id IS NOT NULL`. The previous
+release had no folders table. Investigate any nonzero count before rollout
+because a dangling assignment will fail the new owner-aware foreign key.
+Never silently discard assignments. Take a fresh recovery point before merge.
+
+The local PostgreSQL 17 rehearsal applied the generated SQL in a transaction
+to 35 existing test graphs plus four unassigned fixtures. All 39 matched
+their previous rows after excluding the two added columns. Favorites defaulted
+to false and pins to null. After rollback, the normal Compose migrator
+applied the same migration to the isolated test database. The unique graph
+owner/ID pair must precede the assignment foreign key in the migration.
+
 ## Existing graphs
 
 The generated `0001_accounts.sql` migration adds accounts, an ownership foreign

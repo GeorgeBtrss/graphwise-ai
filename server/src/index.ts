@@ -1,4 +1,6 @@
 import { serve } from "@hono/node-server";
+import { createOrganizationRepository } from "./repositories/organization.js";
+import { createOrganizationService } from "./services/organization.js";
 import { createApp } from "./app.js";
 import { createDb } from "./db/client.js";
 import { createGraphRepository } from "./repositories/graphs.js";
@@ -25,6 +27,7 @@ const app = createApp(
       )
     : undefined,
   process.env.APP_ORIGIN,
+  createOrganizationService(createOrganizationRepository(db)),
 );
 
 const portValue = process.env.PORT ?? "3001";

@@ -9,6 +9,20 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   timeStyle: "short",
 });
 
+const relative = new Intl.RelativeTimeFormat(undefined, {
+  numeric: "auto",
+  style: "short",
+});
+function editedAt(date: Date) {
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return relative.format(-minutes, "minute");
+  if (minutes < 1440) return relative.format(-Math.floor(minutes / 60), "hour");
+  if (minutes < 10080)
+    return relative.format(-Math.floor(minutes / 1440), "day");
+  return date.toLocaleDateString();
+}
+
 export function GraphCard({
   graph,
   folders,
@@ -72,7 +86,7 @@ export function GraphCard({
       </button>
       <div
         ref={actions}
-        className="absolute right-3 top-4 flex"
+        className="absolute right-2 top-3 flex"
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             setExpanded(false);
@@ -140,7 +154,7 @@ export function GraphCard({
           />
         )
       )}
-      <p className="my-4 text-sm text-slate-300">
+      <p className="mb-3 text-sm text-slate-300">
         {nodeCount} {nodeCount === 1 ? "node" : "nodes"}{" "}
         <span className="mx-1 text-sky-400">·</span> {edgeCount}{" "}
         {edgeCount === 1 ? "edge" : "edges"}
@@ -160,13 +174,16 @@ export function GraphCard({
             </button>
           ))}
       </div>
-      <p className="mt-auto border-t border-slate-700/70 pt-3 text-xs text-slate-400">
-        <span className="block break-words">
+      <p className="card-meta">
+        <span>
+          <i className="folder-icon" aria-hidden="true" />
           {folders.find((f) => f.id === graph.folderId)?.name ?? "Unfiled"}
         </span>
-        Edited{" "}
-        <time dateTime={updatedAt}>
-          {dateFormat.format(new Date(updatedAt))}
+        <time
+          dateTime={updatedAt}
+          title={dateFormat.format(new Date(updatedAt))}
+        >
+          {editedAt(new Date(updatedAt))}
         </time>
       </p>
     </li>

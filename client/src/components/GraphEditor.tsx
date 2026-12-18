@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
+import { ResponsivePanel } from "./ResponsivePanel";
+import "./editor.css";
 
 export function GraphEditor({
   onClose,
@@ -76,7 +78,7 @@ export function GraphEditor({
   }
   return (
     <>
-      <header className="flex flex-wrap items-center gap-4 border-b border-slate-800 p-4">
+      <header className="editor-tools">
         <button
           disabled={saving}
           onClick={() => {
@@ -88,7 +90,7 @@ export function GraphEditor({
         <input
           aria-label="Graph name"
           maxLength={120}
-          className="rounded bg-slate-800 p-2"
+          className="graph-title"
           value={name}
           onFocus={() => useGraphStore.getState().beginGroup()}
           onBlur={() => useGraphStore.getState().endGroup()}
@@ -96,9 +98,6 @@ export function GraphEditor({
             useGraphStore.getState().edit({ name: e.target.value })
           }
         />
-        <button disabled={saving} onClick={() => void save()}>
-          {saving ? "Saving…" : "Save graph"}
-        </button>
         <button
           disabled={!canUndo}
           onClick={() => useGraphStore.getState().undo()}
@@ -113,76 +112,96 @@ export function GraphEditor({
         >
           Redo
         </button>
-        <span>{dirty ? "Unsaved changes" : "Saved"}</span>
-        <span role="status">{message}</span>
-      </header>
-      <div className="flex min-h-0 flex-1">
-        <aside
-          aria-label="Graph nodes"
-          className="w-64 shrink-0 space-y-3 overflow-auto border-r border-slate-800 p-4"
+        <span className={dirty ? "unsaved" : "saved"}>
+          {dirty ? "Unsaved changes" : "Saved"}
+        </span>
+        <button
+          className="primary"
+          disabled={saving}
+          onClick={() => void save()}
         >
-          <button
-            onClick={() => {
-              const state = useGraphStore.getState();
-              state.edit({
-                nodes: [
-                  ...state.nodes,
-                  {
-                    id: crypto.randomUUID(),
-                    position: {
-                      x: 80 + state.nodes.length * 40,
-                      y: 100 + state.nodes.length * 80,
-                    },
-                    data: { label: "New node" },
-                  },
-                ],
-              });
-            }}
-          >
-            Add node
-          </button>
-          <p className="text-sm text-slate-400">
-            Drag between node handles to connect. Select an edge and press
-            Backspace to remove it.
-          </p>
-          {nodes.map((node) => (
-            <div key={node.id} className="space-y-1">
-              <input
-                aria-label="Node label"
-                maxLength={200}
-                className="w-full rounded bg-slate-800 p-2"
-                value={node.data.label}
-                onFocus={() => useGraphStore.getState().beginGroup()}
-                onBlur={() => useGraphStore.getState().endGroup()}
-                onChange={(e) => {
-                  const state = useGraphStore.getState();
-                  state.edit({
-                    nodes: state.nodes.map((item) =>
-                      item.id === node.id
-                        ? { ...item, data: { label: e.target.value } }
-                        : item,
-                    ),
-                  });
-                }}
-              />
+          {saving ? "Saving…" : "Save graph"}
+        </button>
+      </header>
+      <div className="editor-layout">
+        <span
+          className={message === "Graph saved" ? "save-note" : "save-error"}
+          role="status"
+        >
+          {message}
+        </span>
+        <ResponsivePanel title="Nodes">
+          <aside aria-label="Graph nodes" className="node-panel">
+            <div className="flex items-center justify-between mb-5">
+              <strong>Nodes · {nodes.length}</strong>
               <button
-                aria-label={`Remove ${node.data.label}`}
                 onClick={() => {
                   const state = useGraphStore.getState();
                   state.edit({
-                    nodes: state.nodes.filter((item) => item.id !== node.id),
-                    edges: state.edges.filter(
-                      (edge) =>
-                        edge.source !== node.id && edge.target !== node.id,
-                    ),
+                    nodes: [
+                      ...state.nodes,
+                      {
+                        id: crypto.randomUUID(),
+                        position: {
+                          x: 80 + state.nodes.length * 40,
+                          y: 100 + state.nodes.length * 80,
+                        },
+                        data: { label: "New node" },
+                      },
+                    ],
                   });
                 }}
               >
-                Remove node
+                <span aria-hidden="true">＋ </span>Add node
               </button>
             </div>
-          ))}
-        </aside>
+            <p className="node-help">
+              Drag between node handles to connect. Select an edge and press
+              Backspace to remove it.
+            </p>
+            {nodes.map((node) => (
+              <div
+                key={node.id}
+                className="node-row"
+                data-selected={node.selected}
+              >
+                <input
+                  aria-label="Node label"
+                  maxLength={200}
+                  className="min-w-0 flex-1 px-3"
+                  value={node.data.label}
+                  onFocus={() => useGraphStore.getState().beginGroup()}
+                  onBlur={() => useGraphStore.getState().endGroup()}
+                  onChange={(e) => {
+                    const state = useGraphStore.getState();
+                    state.edit({
+                      nodes: state.nodes.map((item) =>
+                        item.id === node.id
+                          ? { ...item, data: { label: e.target.value } }
+                          : item,
+                      ),
+                    });
+                  }}
+                />
+                <button
+                  aria-label={`Remove ${node.data.label}`}
+                  onClick={() => {
+                    const state = useGraphStore.getState();
+                    state.edit({
+                      nodes: state.nodes.filter((item) => item.id !== node.id),
+                      edges: state.edges.filter(
+                        (edge) =>
+                          edge.source !== node.id && edge.target !== node.id,
+                      ),
+                    });
+                  }}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </aside>
+        </ResponsivePanel>
         <div className="min-w-0 flex-1">
           <GraphCanvas />
         </div>

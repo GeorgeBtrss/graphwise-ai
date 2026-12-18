@@ -34,6 +34,9 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+.card-meta time {
+  position: relative;
+}
 .card-meta span {
   display: flex;
   align-items: center;

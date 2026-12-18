@@ -1,5 +1,6 @@
 import {
   Background,
+  Controls,
   ReactFlow,
   addEdge,
   type IsValidConnection,
@@ -87,7 +88,8 @@ export function GraphCanvas() {
         forceColorMode="dark"
         fitView
       >
-        <Background />
+        <Background gap={22} size={1.3} color="#30425a" />
+        <Controls showInteractive={false} />
       </ReactFlow>
     </div>
   );

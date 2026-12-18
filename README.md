@@ -26,7 +26,10 @@ Deleting a label clears its assignments. Both operations preserve the graphs.
 Choose from 12 preset colours or open the custom picker when creating or
 editing a label. Select a label to filter the current view. Search and sort
 apply within that view and survive opening a graph and returning to the list.
-On narrow screens, scroll the workspace navigation horizontally.
+On narrow screens, open **Workspace** for folders and labels or **Nodes**
+to edit the node list in the editor. Close either drawer with Escape or ×.
+Use the canvas controls to zoom or fit the graph. Sign out from the account
+menu in the upper right.
 
 ## Quick start
 

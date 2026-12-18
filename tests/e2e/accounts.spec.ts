@@ -32,6 +32,7 @@ test("a late save cannot restore editor state after sign-out or account change",
   await page.getByRole("button", { name: "Save graph", exact: true }).click();
   await saving;
   page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: /Account options for/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Continue with GitHub" }),
@@ -104,6 +105,7 @@ test("accounts isolate graph lists and IDs, and sign-out clears the editor", asy
     await other.close();
   }
   await page.getByRole("button", { name: graph.name, exact: true }).click();
+  await page.getByRole("button", { name: /Account options for/ }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "Continue with GitHub" }),

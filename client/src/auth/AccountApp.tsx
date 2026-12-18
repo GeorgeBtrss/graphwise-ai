@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { sessionResponseSchema, type Account } from "@graphwise/shared";
 import { auth } from "./client";
 import { App } from "../App";
+import { Brand } from "../components/Brand";
 import { useGraphStore } from "../stores/graphStore";
 
 export function AccountApp() {
@@ -89,25 +90,35 @@ export function AccountApp() {
     }
   }
   return (
-    <div className="flex h-full flex-col bg-slate-950 text-slate-100">
-      <header className="flex flex-wrap items-center gap-3 border-b border-slate-800 bg-slate-900/60 px-5 py-3">
-        {account && (
-          <>
-            <strong className="mr-auto text-lg tracking-tight">
-              <span className="text-sky-300" aria-hidden="true">
-                ◇{" "}
-              </span>
-              Graphwise
-            </strong>
-            <span className="max-w-full truncate text-sm text-slate-300">
+    <div className="flex h-full flex-col">
+      {account && (
+        <header className="app-bar">
+          <Brand />
+          <button
+            className="account"
+            popoverTarget="account-actions"
+            aria-label={"Account options for " + account.name}
+          >
+            <span className="truncate text-sm">
               Signed in as {account.name}
             </span>
-            <button disabled={busy} onClick={() => void signOut()}>
+            <span className="avatar">
+              {account.name.slice(0, 1).toUpperCase()}
+            </span>
+            <span aria-hidden="true">⌄</span>
+          </button>
+          <div popover="auto" id="account-actions">
+            <button
+              popoverTarget="account-actions"
+              popoverTargetAction="hide"
+              disabled={busy}
+              onClick={() => void signOut()}
+            >
               Sign out
             </button>
-          </>
-        )}
-      </header>
+          </div>
+        </header>
+      )}
       {error && (
         <p role="alert" className="p-4">
           {error}{" "}
@@ -126,12 +137,70 @@ export function AccountApp() {
       ) : account ? (
         <App key={account.id} />
       ) : (
-        <section className="p-8">
-          <h1>Graphwise</h1>
-          <p>Sign in to create and reopen your private graphs.</p>
-          <button disabled={busy} onClick={() => void signIn()}>
-            Continue with GitHub
-          </button>
+        <section className="welcome">
+          <div>
+            <Brand />
+            <h1>
+              Design your systems.
+              <br />
+              <span className="text-[var(--accent)]">See the connections.</span>
+            </h1>
+            <p>Sign in to create and reopen your private graphs.</p>
+            <button
+              className="primary"
+              disabled={busy}
+              onClick={() => void signIn()}
+            >
+              Continue with GitHub
+            </button>
+          </div>
+          <svg viewBox="0 0 480 400" aria-hidden="true" className="w-full">
+            <defs>
+              <pattern
+                id="grid"
+                width="20"
+                height="20"
+                patternUnits="userSpaceOnUse"
+              >
+                <circle cx="10" cy="10" r="1.3" fill="#42617a" />
+              </pattern>
+            </defs>
+            <rect width="480" height="400" fill="url(#grid)" />
+            <path
+              d="M240 88V165 M240 221C240 274 110 256 110 310 M240 221C240 274 370 256 370 310"
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2"
+            />
+            {["Web client", "API gateway", "Auth", "Database"].map(
+              (name, i) => (
+                <g
+                  key={name}
+                  transform={`translate(${[240, 240, 110, 370][i]},${[60, 193, 338, 338][i]})`}
+                >
+                  <rect
+                    x="-88"
+                    y="-28"
+                    width="176"
+                    height="56"
+                    rx="12"
+                    fill={i === 1 ? "var(--selected)" : "var(--panel)"}
+                    stroke={i === 1 ? "var(--accent)" : "#506984"}
+                  />
+                  <text
+                    textAnchor="middle"
+                    y="6"
+                    fill="currentColor"
+                    fontWeight="600"
+                  >
+                    {name}
+                  </text>
+                  {i > 0 && <circle cy="-28" r="5" fill="var(--accent)" />}
+                  {i < 2 && <circle cy="28" r="5" fill="var(--accent)" />}
+                </g>
+              ),
+            )}
+          </svg>
         </section>
       )}
     </div>

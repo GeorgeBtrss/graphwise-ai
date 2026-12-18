@@ -70,7 +70,13 @@ export function CollectionDialog({
         />
       </label>
       {kind === "labels" && (
-        <LabelColorPicker color={color} onChange={setColor} />
+        <>
+          <LabelColorPicker color={color} onChange={setColor} />
+          <span className="label-chip w-fit" aria-hidden="true">
+            <i className="label-dot" style={{ backgroundColor: color }} />
+            {name.trim() || "Preview"}
+          </span>
+        </>
       )}
       {item && (
         <button

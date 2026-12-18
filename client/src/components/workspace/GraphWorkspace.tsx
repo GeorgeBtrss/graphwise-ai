@@ -54,7 +54,7 @@ export function GraphWorkspace({
         onRefresh={onRefresh}
         disabled={loading}
       />
-      <div className="min-w-0">
+      <div className="workspace-body min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
             {title}
@@ -63,7 +63,7 @@ export function GraphWorkspace({
             <span aria-hidden="true">＋ </span>Create graph
           </button>
         </div>
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <div className="filters mt-6 grid gap-3">
           <label className="relative min-w-0 sm:flex-[1_1_12rem]">
             <svg
               aria-hidden="true"
@@ -121,6 +121,13 @@ export function GraphWorkspace({
                   graphs.length +
                   (graphs.length === 1 ? " graph" : " graphs")}
             </p>
+            {loading && !graphs.length && (
+              <div aria-hidden="true" className="card-grid">
+                {[1, 2, 3].map((n) => (
+                  <div key={n} className="skeleton" />
+                ))}
+              </div>
+            )}
             {!loading && !matches.length && (
               <div className="rounded-2xl border border-dashed border-slate-700 px-4 py-16 text-center">
                 <h2 className="mb-3 text-xl font-semibold">
@@ -151,7 +158,7 @@ export function GraphWorkspace({
                       {pinned ? "Pinned" : "Other graphs"}
                     </h2>
                   )}
-                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                  <ul className="card-grid">
                     {group.map((graph) => (
                       <GraphCard
                         key={graph.id}

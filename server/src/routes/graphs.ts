@@ -7,6 +7,7 @@ import {
 } from "@graphwise/shared";
 import { Hono, type HonoRequest } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { bodyLimit } from "hono/body-limit";
 import type { AuthEnv } from "../auth/access.js";
 import type { GraphService } from "../services/graphs.js";
 
@@ -30,6 +31,13 @@ async function graphName(req: HonoRequest) {
 
 export function createGraphRoute(service: GraphService) {
   const route = new Hono<AuthEnv>();
+  route.use(
+    "/api/graphs*",
+    bodyLimit({
+      maxSize: 16 * 1024 * 1024,
+      onError: (c) => c.json({ error: "Graph exceeds 16 MiB" }, 413),
+    }),
+  );
   route.use("/api/graphs*", async (c, next) => {
     if (!graphQuerySchema.safeParse(c.req.query()).success) {
       throw new HTTPException(400, { message: "Invalid query" });

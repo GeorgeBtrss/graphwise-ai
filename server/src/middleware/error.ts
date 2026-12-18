@@ -4,13 +4,16 @@ import {
   WorkspaceNotFoundError,
 } from "../services/organization.js";
 import { HTTPException } from "hono/http-exception";
-import { GraphNotFoundError } from "../services/graphs.js";
+import { GraphNotFoundError, GraphFormatError } from "../services/graphs.js";
 import { AuthenticationUnavailableError } from "../auth/access.js";
 
 export const errorHandler: ErrorHandler = (error, c) => {
   if (error instanceof AuthenticationUnavailableError)
     return c.json({ error: error.message }, 503);
-  if (error instanceof WorkspaceConflictError)
+  if (
+    error instanceof WorkspaceConflictError ||
+    error instanceof GraphFormatError
+  )
     return c.json({ error: error.message }, 409);
   if (
     error instanceof GraphNotFoundError ||

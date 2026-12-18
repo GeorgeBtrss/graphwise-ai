@@ -10,7 +10,7 @@ const graph = {
   ...content,
   id,
   version: 1,
-  labels: [],
+  labels: [] as unknown[],
   collaborators: [],
   ownerId: null,
   folderId: null,
@@ -52,6 +52,20 @@ const json = (body: unknown, method = "POST") => ({
 
 describe("graph service and routes", () => {
   beforeEach(() => vi.clearAllMocks());
+  it("returns graph-local labels and rejects an outdated editor on an enhanced graph", async () => {
+    const label = { id: "l", name: "Cache", color: "#112233" };
+    repository.find.mockResolvedValueOnce({
+      ...graph,
+      version: 2,
+      labels: [{ name: "Legacy" }, { ...label, kind: "node" }],
+    });
+    expect((await service.get(ownerId, id)).nodeLabels).toEqual([label]);
+    repository.update.mockResolvedValueOnce(undefined);
+    repository.find.mockResolvedValueOnce({ ...graph, version: 2 });
+    expect(
+      (await app.request("/api/graphs/" + id, json(content, "PUT"))).status,
+    ).toBe(409);
+  });
   it("scopes workspace actions to the session and trims names", async () => {
     const path = "/api/graphs/" + id;
     expect(

@@ -66,6 +66,24 @@ try {
   const copy = await graphs.duplicate(a, created.id, "Copy");
   const saved = await graphs.find(a, copy.id);
   assert.deepEqual(saved.labels, [{ name: "Service" }]);
+  const tag = { id: "svc", name: "Service", color: "#eebbaa" };
+  const enhanced = await graphs.update(a, copy.id, {
+    ...content,
+    nodeLabels: [tag],
+  });
+  assert.deepEqual(enhanced.labels, [
+    { name: "Service" },
+    { ...tag, kind: "node" },
+  ]);
+  assert.equal(await graphs.update(a, copy.id, content), undefined);
+  assert.equal(
+    await graphs.update(b, copy.id, { ...content, nodeLabels: [] }),
+    undefined,
+  );
+  assert.deepEqual(
+    (await graphs.update(a, copy.id, { ...content, nodeLabels: [] })).labels,
+    [{ name: "Service" }],
+  );
   assert.deepEqual(saved.collaborators, []);
   assert.equal(saved.shareSlug, null);
   assert.equal(saved.folderId, null);

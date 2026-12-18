@@ -155,6 +155,24 @@ export function GraphEditor({
                 <span aria-hidden="true">＋ </span>Add node
               </button>
             </div>
+            {nodes.some(
+              (n) => n.data.description || n.data.details?.length,
+            ) && (
+              <div className="flex gap-2 mb-3 text-sm">
+                <button
+                  onClick={() =>
+                    useGraphStore.getState().setExpanded(nodes.map((n) => n.id))
+                  }
+                >
+                  Expand all
+                </button>
+                <button
+                  onClick={() => useGraphStore.getState().setExpanded([])}
+                >
+                  Collapse all
+                </button>
+              </div>
+            )}
             <p className="node-help">
               Drag between node handles to connect. Select an edge and press
               Backspace to remove it.

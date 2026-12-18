@@ -132,6 +132,65 @@
   font-size: 14px;
   overflow-wrap: anywhere;
 }
+.editor-layout .react-flow__node-default:has(.node-tags, .detail-toggle) {
+  width: 284px;
+  text-align: left;
+  padding: 14px 16px;
+}
+.node-title {
+  font-size: 15px;
+  line-height: 1.35;
+}
+.node-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.node-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  background: #26384e;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-weight: 500;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.node-tag i {
+  width: 10px;
+  height: 10px;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  flex: none;
+}
+.detail-toggle {
+  border: 0;
+  color: var(--accent);
+  padding: 0;
+  font-size: 13px;
+}
+.node-content {
+  font-weight: 400;
+  color: #dae5f5;
+  border-top: 1px solid #44536a;
+  padding-top: 10px;
+  white-space: pre-wrap;
+  max-height: 260px;
+  overflow: auto;
+}
+.node-content ul {
+  list-style: disc;
+  padding-left: 18px;
+}
+.node-content li {
+  margin-top: 6px;
+}
+.node-content li::marker {
+  color: var(--accent);
+}
 .editor-layout .react-flow__node-default:is(:hover, .selected, :focus-visible) {
   background: var(--selected);
   border-color: var(--accent);

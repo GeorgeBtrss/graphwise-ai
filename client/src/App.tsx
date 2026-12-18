@@ -78,7 +78,7 @@ export function App() {
     }
   }
   return (
-    <main className="flex min-h-0 flex-1 flex-col overflow-auto bg-slate-950 text-slate-100">
+    <main className="flex min-h-0 flex-1 flex-col overflow-auto">
       {editing ? (
         <GraphEditor folderId={destination} onClose={() => setEditing(false)} />
       ) : (

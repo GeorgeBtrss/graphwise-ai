@@ -2,6 +2,22 @@ import { z } from "zod";
 
 const idSchema = z.string().min(1).max(100);
 
+export const nodeLabelSchema = z.strictObject({
+  id: idSchema,
+  name: z.string().trim().min(1).max(48),
+  color: z.string().regex(/^#[a-fA-F0-9]{6}$/),
+});
+export type NodeLabel = z.infer<typeof nodeLabelSchema>;
+const definitions = z
+  .array(nodeLabelSchema)
+  .max(50)
+  .refine(
+    (labels) =>
+      new Set(labels.map((l) => l.id)).size === labels.length &&
+      new Set(labels.map((l) => l.name.toLowerCase())).size === labels.length,
+    "Node label IDs and names must be unique",
+  );
+
 const nodeSchema = z.strictObject({
   id: idSchema,
   position: z.strictObject({
@@ -10,6 +26,25 @@ const nodeSchema = z.strictObject({
   }),
   data: z.strictObject({
     label: z.string().trim().min(1).max(200),
+    description: z.string().max(500).optional(),
+    details: z
+      .array(
+        z.strictObject({
+          id: idSchema,
+          text: z.string().trim().min(1).max(160),
+        }),
+      )
+      .max(20)
+      .refine(
+        (items) => new Set(items.map((item) => item.id)).size === items.length,
+        "Duplicate detail ID",
+      )
+      .optional(),
+    labelIds: z
+      .array(idSchema)
+      .max(8)
+      .refine((ids) => new Set(ids).size === ids.length, "Duplicate node label")
+      .optional(),
   }),
 });
 
@@ -29,10 +64,19 @@ export const graphSaveContentSchema = z
     ...graphNameSchema.shape,
     nodes: z.array(nodeSchema).max(500),
     edges: z.array(edgeSchema).max(2000),
+    nodeLabels: definitions.optional(),
   })
   .superRefine((graph, ctx) => {
     const nodeIds = new Set<string>();
+    const labels = new Set(graph.nodeLabels?.map((l) => l.id));
     graph.nodes.forEach((node, index) => {
+      if (node.data.labelIds?.some((id) => !labels.has(id))) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["nodes", index, "data", "labelIds"],
+          message: "Unknown node label",
+        });
+      }
       if (nodeIds.has(node.id)) {
         ctx.addIssue({
           code: "custom",
@@ -84,6 +128,7 @@ export const graphSaveContentSchema = z
   });
 
 export type GraphSaveContent = z.infer<typeof graphSaveContentSchema>;
+export type GraphNodeData = GraphSaveContent["nodes"][number]["data"];
 export const graphCreateSchema = graphSaveContentSchema.safeExtend({
   folderId: z.uuid().optional(),
 });
@@ -107,6 +152,7 @@ export const graphSummarySchema = graphMetadataSchema.extend({
 });
 export const graphResponseSchema = graphMetadataSchema.extend({
   version: z.number().int().positive(),
+  nodeLabels: definitions.optional(),
   nodes: z.array(nodeSchema),
   edges: z.array(edgeSchema),
 });

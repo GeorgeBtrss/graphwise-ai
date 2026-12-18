@@ -20,6 +20,7 @@ describe("graph store", () => {
   it("starts with an empty draft", () => {
     expect(graphSaveContent()).toEqual({
       name: "Untitled graph",
+      nodeLabels: [],
       nodes: [],
       edges: [],
     });
@@ -41,6 +42,42 @@ describe("graph store", () => {
     expect(graphSaveContent().nodes).toEqual([
       { id: "a", position: { x: 5, y: 6 }, data: { label: "API" } },
     ]);
+  });
+
+  it("keeps rich data on rename, ignores collapse and undoes shared label removal in one step", () => {
+    const store = useGraphStore.getState;
+    const description = "Routes traffic";
+    const details = [{ id: "x", text: "Check session" }];
+    const nodeLabels = [{ id: "b", name: "Backend", color: "#abcdef" }];
+    store().reset({
+      ...connectedGraph,
+      nodeLabels,
+      nodes: connectedGraph.nodes.map((n) => ({
+        ...n,
+        data: { ...n.data, description, details, labelIds: ["b"] },
+      })),
+    });
+    store().setExpanded([]);
+    expect(store().dirty).toBe(false);
+    store().changeNode("api", { label: "Gateway" });
+    store().removeLabel("b");
+    expect(
+      graphSaveContent().nodes.every((n) => !n.data.labelIds?.length),
+    ).toBe(true);
+    store().undo();
+    expect(graphSaveContent().nodeLabels).toEqual(nodeLabels);
+    expect(graphSaveContent().nodes[0]?.data).toEqual({
+      label: "Gateway",
+      description,
+      details,
+      labelIds: ["b"],
+    });
+    expect(graphSaveContent().nodes[1]?.data.labelIds).toEqual(["b"]);
+    store().undo();
+    expect(store().dirty).toBe(false);
+    store().redo();
+    store().redo();
+    expect(graphSaveContent().nodeLabels).toEqual([]);
   });
   it("loads saved content and clears dirty state", () => {
     useGraphStore.getState().edit({ name: "Changed" });

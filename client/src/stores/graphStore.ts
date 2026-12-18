@@ -1,20 +1,32 @@
 import { create } from "zustand";
 import type { Edge, Node } from "@xyflow/react";
-import type { GraphResponse, GraphSaveContent } from "@graphwise/shared";
+import type {
+  GraphResponse,
+  GraphSaveContent,
+  GraphNodeData,
+  NodeLabel,
+} from "@graphwise/shared";
 
 type GraphState = {
   id: string | null;
   name: string;
   dirty: boolean;
   revision: number;
-  nodes: Node<{ label: string }>[];
+  nodes: Node<GraphNodeData>[];
+  nodeLabels: NodeLabel[];
+  expanded: Set<string>;
+  setExpanded: (ids: string[]) => void;
+  changeNode: (id: string, patch: Partial<GraphNodeData>) => void;
+  removeLabel: (id: string) => void;
   edges: Edge[];
   past: GraphSaveContent[];
   future: GraphSaveContent[];
   savedContent: GraphSaveContent | null;
   group: { before: GraphSaveContent; recorded: boolean } | null;
   reset: (graph?: GraphResponse) => void;
-  edit: (patch: Partial<Pick<GraphState, "nodes" | "edges" | "name">>) => void;
+  edit: (
+    patch: Partial<Pick<GraphState, "nodes" | "edges" | "name" | "nodeLabels">>,
+  ) => void;
   beginGroup: () => void;
   endGroup: () => void;
   undo: () => void;
@@ -32,6 +44,30 @@ export const useGraphStore = create<GraphState>((set, get) => ({
   dirty: false,
   revision: 0,
   nodes: [],
+  nodeLabels: [],
+  expanded: new Set(),
+  setExpanded: (ids) => set({ expanded: new Set(ids) }),
+  changeNode: (id, patch) =>
+    get().edit({
+      nodes: get().nodes.map((n) =>
+        n.id === id ? { ...n, data: { ...n.data, ...patch } } : n,
+      ),
+    }),
+  removeLabel: (id) =>
+    get().edit({
+      nodeLabels: get().nodeLabels.filter((label) => label.id !== id),
+      nodes: get().nodes.map((n) =>
+        n.data.labelIds?.includes(id)
+          ? {
+              ...n,
+              data: {
+                ...n.data,
+                labelIds: n.data.labelIds.filter((value) => value !== id),
+              },
+            }
+          : n,
+      ),
+    }),
   edges: [],
   past: [],
   future: [],
@@ -42,6 +78,8 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       id: graph?.id ?? null,
       name: graph?.name ?? "Untitled graph",
       nodes: graph?.nodes ?? [],
+      nodeLabels: graph?.nodeLabels ?? [],
+      expanded: new Set(graph?.nodes.map((n) => n.id)),
       edges: graph?.edges ?? [],
       dirty: false,
       revision: state.revision + 1,
@@ -87,6 +125,7 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       if (!previous) return state;
       return {
         ...previous,
+        nodeLabels: previous.nodeLabels ?? [],
         past: state.past.slice(0, -1),
         future: [saveContent(state), ...state.future].slice(0, 100),
         dirty: !sameContent(previous, state.savedContent),
@@ -101,6 +140,7 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       if (!next) return state;
       return {
         ...next,
+        nodeLabels: next.nodeLabels ?? [],
         past: [...state.past, saveContent(state)].slice(-100),
         future: state.future.slice(1),
         dirty: !sameContent(next, state.savedContent),
@@ -125,16 +165,25 @@ export const useGraphStore = create<GraphState>((set, get) => ({
 
 function saveContent({
   name,
+  nodeLabels,
   nodes,
   edges,
-}: Pick<GraphState, "name" | "nodes" | "edges">): GraphSaveContent {
+}: Pick<GraphState, "name" | "nodes" | "edges"> & {
+  nodeLabels?: NodeLabel[];
+}): GraphSaveContent & { nodeLabels: NodeLabel[] } {
   // React Flow adds selection and measurements; persist only the shared contract.
   return {
     name,
+    nodeLabels: nodeLabels ?? [],
     nodes: nodes.map(({ id, position, data }) => ({
       id,
       position: { x: position.x, y: position.y },
-      data: { label: data.label },
+      data: {
+        label: data.label,
+        description: data.description,
+        details: data.details,
+        labelIds: data.labelIds,
+      },
     })),
     edges: edges.map(({ id, source, target }) => ({ id, source, target })),
   };

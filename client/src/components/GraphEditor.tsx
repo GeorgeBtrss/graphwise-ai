@@ -174,13 +174,7 @@ export function GraphEditor({
                   onBlur={() => useGraphStore.getState().endGroup()}
                   onChange={(e) => {
                     const state = useGraphStore.getState();
-                    state.edit({
-                      nodes: state.nodes.map((item) =>
-                        item.id === node.id
-                          ? { ...item, data: { label: e.target.value } }
-                          : item,
-                      ),
-                    });
+                    state.changeNode(node.id, { label: e.target.value });
                   }}
                 />
                 <button

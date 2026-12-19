@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
+import { NodeProperties } from "./NodeProperties";
 import { ResponsivePanel } from "./ResponsivePanel";
 import "./editor.css";
 
@@ -21,6 +22,8 @@ export function GraphEditor({
   }, []);
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
+  const [inspected, inspect] = useState<string | null>(null);
+  const current = nodes.find((n) => n.id === inspected);
   const dirty = useGraphStore((s) => s.dirty);
   const canUndo = useGraphStore((s) => s.past.length > 0);
   const canRedo = useGraphStore((s) => s.future.length > 0);
@@ -196,6 +199,15 @@ export function GraphEditor({
                   }}
                 />
                 <button
+                  aria-label={"Details for " + node.data.label}
+                  onClick={(e) => {
+                    e.currentTarget.closest("dialog")?.close();
+                    inspect(node.id);
+                  }}
+                >
+                  ⋯
+                </button>
+                <button
                   aria-label={`Remove ${node.data.label}`}
                   onClick={() => {
                     const state = useGraphStore.getState();
@@ -214,9 +226,17 @@ export function GraphEditor({
             ))}
           </aside>
         </ResponsivePanel>
-        <div className="min-w-0 flex-1">
-          <GraphCanvas />
+        <div className="min-w-40 flex-1">
+          <GraphCanvas inspect={inspect} />
         </div>
+        {current && (
+          <NodeProperties
+            key={current.id}
+            id={current.id}
+            data={current.data}
+            close={() => inspect(null)}
+          />
+        )}
       </div>
     </>
   );

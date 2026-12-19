@@ -15,7 +15,11 @@ import { GraphNode } from "./GraphNode";
 
 const nodeTypes = { default: GraphNode };
 
-export function GraphCanvas() {
+export function GraphCanvas({
+  inspect,
+}: {
+  inspect: (id: string | null) => void;
+}) {
   const nodes = useGraphStore((state) => state.nodes);
   const edges = useGraphStore((state) => state.edges);
 
@@ -62,6 +66,8 @@ export function GraphCanvas() {
     <div className="h-full w-full">
       <ReactFlow
         nodeTypes={nodeTypes}
+        onNodeClick={(_, node) => inspect(node.id)}
+        onPaneClick={() => inspect(null)}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}

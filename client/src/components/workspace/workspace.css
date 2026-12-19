@@ -230,7 +230,7 @@ dialog::backdrop {
 .favorite[aria-pressed="true"] {
   color: #fcd34d;
 }
-.workspace button.swatch {
+button.swatch {
   padding: 0;
   border: 0;
 }

@@ -54,6 +54,10 @@
   padding: 0.6rem 1rem;
   z-index: 6;
 }
+.editor-layout:has(> .properties) > [role="status"]:not(:empty) {
+  right: calc(clamp(18rem, 26vw, 23rem) + 1rem);
+  max-width: min(20rem, 35%);
+}
 .save-note {
   color: #69e2bf;
   pointer-events: none;
@@ -69,6 +73,76 @@
   100% {
     opacity: 0;
   }
+}
+.properties {
+  width: clamp(18rem, 26vw, 23rem);
+  max-width: 100%;
+  flex: none;
+  padding: 1rem;
+  overflow: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.drawer .properties {
+  padding: 0;
+  border: 0;
+  width: 100%;
+}
+.properties h3,
+.properties label {
+  display: block;
+  margin: 1rem 0 0.55rem;
+  font-weight: 600;
+}
+.properties label:has(input[type="color"]) {
+  display: flex;
+  flex-wrap: wrap;
+}
+.properties p {
+  color: var(--muted);
+  margin-top: 0.8rem;
+}
+.properties input,
+.properties textarea {
+  background: var(--canvas);
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.6rem;
+  border: 1px solid #35465d;
+  border-radius: 9px;
+  font-weight: 400;
+  display: block;
+  margin-top: 6px;
+}
+.properties input[type="color"] {
+  width: 44px;
+  padding: 3px;
+  display: inline-block;
+  vertical-align: middle;
+}
+.properties button {
+  min-width: 40px;
+}
+.properties .node-tag[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.properties .swatch {
+  min-width: 0;
+}
+.detail-row {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.detail-row button {
+  padding: 0;
+}
+.detail-row input {
+  margin: 0;
 }
 .node-panel {
   display: flex;

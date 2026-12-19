@@ -31,6 +31,19 @@ to edit the node list in the editor. Close either drawer with Escape or ×.
 Use the canvas controls to zoom or fit the graph. Sign out from the account
 menu in the upper right.
 
+## Node details
+
+Select a node to open its properties. Double-click its title for a quick rename.
+Add a description and up to 20 ordered points. Expand individual nodes or use
+the canvas controls to show or hide details across the graph. Expansion is
+temporary and does not change the saved graph.
+
+Create coloured labels with a preset or custom colour. Node labels belong to
+one graph and are separate from workspace labels. Editing a label updates every
+node using it. Deleting it removes all assignments in that graph. Undo restores
+them. Use Save to persist edits. If an older tab reports an incompatible graph
+format, reload it before editing again.
+
 ## Quick start
 
 With Docker Desktop running:

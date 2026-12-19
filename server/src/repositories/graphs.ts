@@ -3,6 +3,20 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
+function editorColumns({ nodeLabels, ...content }: GraphCreateContent) {
+  const enhanced =
+    nodeLabels !== undefined ||
+    content.nodes.some(
+      ({ data }) =>
+        data.description !== undefined || data.details !== undefined,
+    );
+  return {
+    ...content,
+    version: enhanced ? 2 : 1,
+    labels: nodeLabels?.map((label) => ({ ...label, kind: "node" })),
+  };
+}
+
 export function createGraphRepository(db: ReturnType<typeof createDb>) {
   return {
     list: (ownerId: string) =>
@@ -34,7 +48,7 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
     async create(ownerId: string, content: GraphCreateContent) {
       const [graph] = await db
         .insert(graphs)
-        .values({ ...content, ownerId })
+        .values({ ...editorColumns(content), ownerId })
         .returning();
       if (!graph) throw new Error("Graph insert returned no record");
       return graph;
@@ -65,11 +79,25 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
       return row;
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
-      // Only editor content is writable; ownership, sharing, and labels survive saves.
+      const { labels, ...columns } = editorColumns(content);
+      // Preserve opaque legacy label entries. The format guard and write must be atomic.
       const [graph] = await db
         .update(graphs)
-        .set({ ...content, updatedAt: new Date() })
-        .where(and(eq(graphs.id, id), eq(graphs.ownerId, ownerId)))
+        .set({
+          ...columns,
+          updatedAt: new Date(),
+          labels:
+            labels === undefined
+              ? undefined
+              : sql`coalesce((select jsonb_agg(item) from jsonb_array_elements(${graphs.labels}) item where item->>'kind' is distinct from 'node'), '[]'::jsonb) || ${JSON.stringify(labels)}::jsonb`,
+        })
+        .where(
+          and(
+            eq(graphs.id, id),
+            eq(graphs.ownerId, ownerId),
+            labels === undefined ? eq(graphs.version, 1) : undefined,
+          ),
+        )
         .returning();
       return graph;
     },

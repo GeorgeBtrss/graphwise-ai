@@ -10,8 +10,16 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { useGraphStore } from "../stores/graphStore";
+import type { GraphNodeData } from "@graphwise/shared";
+import { GraphNode } from "./GraphNode";
 
-export function GraphCanvas() {
+const nodeTypes = { default: GraphNode };
+
+export function GraphCanvas({
+  inspect,
+}: {
+  inspect: (id: string | null) => void;
+}) {
   const nodes = useGraphStore((state) => state.nodes);
   const edges = useGraphStore((state) => state.edges);
 
@@ -27,7 +35,7 @@ export function GraphCanvas() {
             edge.target === connection.source),
       );
 
-  const onNodesChange: OnNodesChange<Node<{ label: string }>> = (changes) => {
+  const onNodesChange: OnNodesChange<Node<GraphNodeData>> = (changes) => {
     const state = useGraphStore.getState();
     const nodes = changes.applyTo(state.nodes);
     const edges = state.edges.filter(
@@ -57,6 +65,9 @@ export function GraphCanvas() {
   return (
     <div className="h-full w-full">
       <ReactFlow
+        nodeTypes={nodeTypes}
+        onNodeClick={(_, node) => inspect(node.id)}
+        onPaneClick={() => inspect(null)}
         nodes={nodes}
         edges={edges}
         onNodesChange={onNodesChange}

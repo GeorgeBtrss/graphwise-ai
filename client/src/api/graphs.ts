@@ -56,6 +56,10 @@ export const graphApi = {
   async save(id: string | null, content: GraphSaveContent, folderId?: string) {
     const parsed = graphSaveContentSchema.safeParse(content);
     if (!parsed.success) {
+      if (
+        content.nodes.some((n) => n.data.details?.some((d) => !d.text.trim()))
+      )
+        throw new Error("Fill or remove empty detail points before saving.");
       throw new Error(
         "Enter a graph name and a label for every node. Graphs support up to 500 nodes and 2,000 edges.",
       );

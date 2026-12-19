@@ -1,6 +1,30 @@
-import type { GraphSaveContent, GraphCreateContent } from "@graphwise/shared";
+import {
+  nodeLabelSchema,
+  type GraphSaveContent,
+  type GraphCreateContent,
+} from "@graphwise/shared";
 import { workspaceWrite } from "./organization.js";
 import type { GraphRepository } from "../repositories/graphs.js";
+
+export class GraphFormatError extends Error {
+  constructor() {
+    super("This graph has enhanced nodes. Reload Graphwise before editing it.");
+  }
+}
+
+function editorGraph<T extends { labels: unknown[] }>(graph: T) {
+  const nodeLabels = graph.labels.flatMap((item) => {
+    if (
+      !item ||
+      typeof item !== "object" ||
+      !("kind" in item) ||
+      item.kind !== "node"
+    )
+      return [];
+    return [nodeLabelSchema.strip().parse(item)];
+  });
+  return { ...graph, nodeLabels };
+}
 
 export class GraphNotFoundError extends Error {
   constructor() {
@@ -16,10 +40,10 @@ function requireGraph<T>(graph: T | undefined): T {
 export function createGraphService(repository: GraphRepository) {
   return {
     list: (ownerId: string) => repository.list(ownerId),
-    create: (ownerId: string, content: GraphCreateContent) =>
-      workspaceWrite(repository.create(ownerId, content)),
+    create: async (ownerId: string, content: GraphCreateContent) =>
+      editorGraph(await workspaceWrite(repository.create(ownerId, content))),
     async get(ownerId: string, id: string) {
-      return requireGraph(await repository.find(ownerId, id));
+      return editorGraph(requireGraph(await repository.find(ownerId, id)));
     },
     async rename(ownerId: string, id: string, name: string) {
       return requireGraph(await repository.rename(ownerId, id, name));
@@ -31,7 +55,14 @@ export function createGraphService(repository: GraphRepository) {
       requireGraph(await repository.remove(ownerId, id));
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
-      return requireGraph(await repository.update(ownerId, id, content));
+      const graph = await repository.update(ownerId, id, content);
+      if (
+        !graph &&
+        !content.nodeLabels &&
+        (await repository.find(ownerId, id))?.version === 2
+      )
+        throw new GraphFormatError();
+      return editorGraph(requireGraph(graph));
     },
   };
 }

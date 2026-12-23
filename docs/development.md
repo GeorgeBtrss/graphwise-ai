@@ -33,9 +33,14 @@ ports to localhost. A production host must provide its own `DATABASE_URL`.
 `infra/Dockerfile` pins Node 22.24.0, builds both workspaces in a separate stage,
 and uses `pnpm deploy --legacy --prod` to copy only the API's production
 dependencies, compiled files, migrations, and the built frontend into the final
-image. The runtime is a digest-pinned distroless Node 22 image on Debian 13,
-without a shell or package manager. Its non-root user (UID 65532) runs both the
-app and migrations. `GET /health`
+image. The runtime takes Node 22 from a digest-pinned official Alpine image.
+Alpine's package manager installs the runtime libraries (including musl),
+certificates and release metadata into a separate filesystem. This keeps
+Trivy's package inventory accurate and leaves out Debian glibc (CVE-2026-146838),
+the shell and package managers. Fresh builds use the signed Alpine 3.25
+repositories, so package revisions can change. The build stage still uses Debian. Check any future
+native dependencies for musl compatibility before deploying them.
+The non-root user (UID 65532) runs both the app and migrations. `GET /health`
 drives the image health check. Postgres is pinned to 17.12. The build context
 excludes environment files, dependencies, Git history, and the legacy app.
 

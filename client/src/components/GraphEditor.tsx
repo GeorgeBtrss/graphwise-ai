@@ -24,6 +24,7 @@ export function GraphEditor({
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
   const [inspected, inspect] = useState<string | null>(null);
+  const pendingNode = useRef<string | null>(null);
   const current = nodes.find((n) => n.id === inspected);
   const dirty = useGraphStore((s) => s.dirty);
   const canUndo = useGraphStore((s) => s.past.length > 0);
@@ -141,11 +142,13 @@ export function GraphEditor({
               <button
                 onClick={() => {
                   const state = useGraphStore.getState();
+                  const id = crypto.randomUUID();
+                  pendingNode.current = id;
                   state.edit({
                     nodes: [
                       ...state.nodes,
                       {
-                        id: crypto.randomUUID(),
+                        id,
                         position: nextPosition(state.nodes),
                         data: { label: "New node" },
                       },
@@ -225,7 +228,7 @@ export function GraphEditor({
           </aside>
         </ResponsivePanel>
         <div className="min-w-40 flex-1">
-          <GraphCanvas inspect={inspect} />
+          <GraphCanvas inspect={inspect} pendingNode={pendingNode} />
         </div>
         {current && (
           <NodeProperties

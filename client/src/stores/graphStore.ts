@@ -38,6 +38,19 @@ function sameContent(a: GraphSaveContent, b: GraphSaveContent | null) {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
+// React Flow may not remeasure unchanged DOM after restoring a snapshot.
+// Keep dimensions local until the next resize, never in the save payload.
+function restoreNodes(
+  snapshot: GraphSaveContent,
+  current: GraphState["nodes"],
+) {
+  const sizes = new Map(current.map((node) => [node.id, node.measured]));
+  return snapshot.nodes.map((node) => {
+    const measured = sizes.get(node.id);
+    return measured ? { ...node, measured } : node;
+  });
+}
+
 export const useGraphStore = create<GraphState>((set, get) => ({
   id: null,
   name: "Untitled graph",
@@ -125,6 +138,7 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       if (!previous) return state;
       return {
         ...previous,
+        nodes: restoreNodes(previous, state.nodes),
         nodeLabels: previous.nodeLabels ?? [],
         past: state.past.slice(0, -1),
         future: [saveContent(state), ...state.future].slice(0, 100),
@@ -140,6 +154,7 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       if (!next) return state;
       return {
         ...next,
+        nodes: restoreNodes(next, state.nodes),
         nodeLabels: next.nodeLabels ?? [],
         past: [...state.past, saveContent(state)].slice(-100),
         future: state.future.slice(1),
@@ -155,7 +170,9 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       const current =
         state.revision === revision ? savedContent : saveContent(state);
       return {
-        ...(state.revision === revision ? savedContent : {}),
+        ...(state.revision === revision
+          ? { ...savedContent, nodes: restoreNodes(savedContent, state.nodes) }
+          : {}),
         id: graph.id,
         savedContent,
         dirty: !sameContent(current, savedContent),

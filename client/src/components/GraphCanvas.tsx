@@ -12,15 +12,53 @@ import "@xyflow/react/dist/style.css";
 import { useGraphStore } from "../stores/graphStore";
 import type { GraphNodeData } from "@graphwise/shared";
 import { GraphNode } from "./GraphNode";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
+import type { ReactFlowInstance } from "@xyflow/react";
+import { displayNodes } from "../lib/nodePlacement";
 
 const nodeTypes = { default: GraphNode };
 
 export function GraphCanvas({
   inspect,
+  pendingNode,
 }: {
   inspect: (id: string | null) => void;
+  pendingNode: RefObject<string | null>;
 }) {
   const nodes = useGraphStore((state) => state.nodes);
+  const visibleNodes = useMemo(() => displayNodes(nodes), [nodes]);
+  const canvas = useRef<HTMLDivElement>(null);
+  const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
+  useEffect(() => {
+    const node = visibleNodes.find((n) => n.id === pendingNode.current);
+    const api = flow.current;
+    const container = canvas.current;
+    if (!node?.measured?.width || !node.measured.height || !api || !container)
+      return;
+    pendingNode.current = null;
+    const { x, y, zoom } = api.getViewport();
+    const left = x + node.position.x * zoom;
+    const top = y + node.position.y * zoom;
+    const right = left + node.measured.width * zoom;
+    const bottom = top + node.measured.height * zoom;
+    const { clientWidth: width, clientHeight: height } = container;
+    if (left >= 0 && top >= 0 && right <= width && bottom <= height) return;
+    // Pan only as far as necessary. Fit small graphs so undo leaves the
+    // previous nodes accessible without zooming out large diagrams.
+    const bounds = api.getNodesBounds(visibleNodes);
+    if (
+      bounds.width * zoom <= width * 1.5 &&
+      bounds.height * zoom <= height * 1.5
+    ) {
+      void api.fitView({ maxZoom: zoom });
+    } else {
+      void api.setViewport({
+        x: x + Math.max(16 - left, Math.min(0, width - right - 16)),
+        y: y + Math.max(16 - top, Math.min(0, height - bottom - 16)),
+        zoom,
+      });
+    }
+  }, [visibleNodes, pendingNode]);
   const edges = useGraphStore((state) => state.edges);
 
   const isValidConnection: IsValidConnection = (connection) =>
@@ -63,12 +101,15 @@ export function GraphCanvas({
   };
 
   return (
-    <div className="h-full w-full">
+    <div ref={canvas} className="h-full w-full">
       <ReactFlow
+        onInit={(api) => {
+          flow.current = api;
+        }}
         nodeTypes={nodeTypes}
         onNodeClick={(_, node) => inspect(node.id)}
         onPaneClick={() => inspect(null)}
-        nodes={nodes}
+        nodes={visibleNodes}
         edges={edges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}

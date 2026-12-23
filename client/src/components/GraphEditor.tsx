@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
+import { nextPosition } from "../lib/nodePlacement";
 import { NodeProperties } from "./NodeProperties";
 import { ResponsivePanel } from "./ResponsivePanel";
 import "./editor.css";
@@ -145,10 +146,7 @@ export function GraphEditor({
                       ...state.nodes,
                       {
                         id: crypto.randomUUID(),
-                        position: {
-                          x: 80 + state.nodes.length * 40,
-                          y: 100 + state.nodes.length * 80,
-                        },
+                        position: nextPosition(state.nodes),
                         data: { label: "New node" },
                       },
                     ],

@@ -13,6 +13,16 @@ function validGraph(): GraphSaveContent {
 }
 
 describe("graphSaveContentSchema", () => {
+  it("trims edge names and rejects empty or oversized values", () => {
+    const graph = validGraph();
+    const edge = graph.edges[0]!;
+    edge.label = "  HTTPS  ";
+    expect(graphSaveContentSchema.parse(graph).edges[0]?.label).toBe("HTTPS");
+    for (const label of ["  ", "a".repeat(81)]) {
+      edge.label = label;
+      expect(graphSaveContentSchema.safeParse(graph).success).toBe(false);
+    }
+  });
   it("accepts a connected graph and trims user-facing text", () => {
     const graph = validGraph();
     graph.name = "  Architecture  ";

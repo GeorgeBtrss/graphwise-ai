@@ -85,6 +85,27 @@ try {
     [{ name: "Service" }],
   );
   assert.deepEqual(saved.collaborators, []);
+  const named = {
+    ...content,
+    nodeLabels: [],
+    supportsEdgeLabels: true,
+    nodes: ["a", "b"].map((id) => ({
+      id,
+      position: { x: 0, y: 0 },
+      data: { label: id },
+    })),
+    edges: [{ id: "e", source: "a", target: "b", label: "HTTPS" }],
+  };
+  assert.equal((await graphs.update(a, copy.id, named)).version, 3);
+  assert.equal(
+    await graphs.update(a, copy.id, { ...content, nodeLabels: [] }),
+    undefined,
+  );
+  assert.equal((await graphs.find(a, copy.id)).edges[0].label, "HTTPS");
+  assert.equal(
+    (await graphs.update(a, copy.id, { ...named, edges: [] })).version,
+    2,
+  );
   assert.equal(saved.shareSlug, null);
   assert.equal(saved.folderId, null);
   assert.equal(saved.isFavorite, false);

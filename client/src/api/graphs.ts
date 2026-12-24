@@ -54,7 +54,10 @@ export const graphApi = {
     return graphResponseSchema.parse(await request(`/${id}`));
   },
   async save(id: string | null, content: GraphSaveContent, folderId?: string) {
-    const parsed = graphSaveContentSchema.safeParse(content);
+    const parsed = graphSaveContentSchema.safeParse({
+      ...content,
+      supportsEdgeLabels: true,
+    });
     if (!parsed.success) {
       if (
         content.nodes.some((n) => n.data.details?.some((d) => !d.text.trim()))

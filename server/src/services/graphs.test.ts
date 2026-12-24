@@ -66,6 +66,18 @@ describe("graph service and routes", () => {
       (await app.request("/api/graphs/" + id, json(content, "PUT"))).status,
     ).toBe(409);
   });
+  it("rejects pre-edge-label saves on version 3 graphs", async () => {
+    repository.update.mockResolvedValueOnce(undefined);
+    repository.find.mockResolvedValueOnce({ ...graph, version: 3 });
+    expect(
+      (
+        await app.request(
+          "/api/graphs/" + id,
+          json({ ...content, nodeLabels: [] }, "PUT"),
+        )
+      ).status,
+    ).toBe(409);
+  });
   it("scopes workspace actions to the session and trims names", async () => {
     const path = "/api/graphs/" + id;
     expect(

@@ -8,7 +8,9 @@ import type { GraphRepository } from "../repositories/graphs.js";
 
 export class GraphFormatError extends Error {
   constructor() {
-    super("This graph has enhanced nodes. Reload Graphwise before editing it.");
+    super(
+      "This graph uses newer features. Reload Graphwise before editing it.",
+    );
   }
 }
 
@@ -56,11 +58,7 @@ export function createGraphService(repository: GraphRepository) {
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
       const graph = await repository.update(ownerId, id, content);
-      if (
-        !graph &&
-        !content.nodeLabels &&
-        (await repository.find(ownerId, id))?.version === 2
-      )
+      if (!graph && (await repository.find(ownerId, id)))
         throw new GraphFormatError();
       return editorGraph(requireGraph(graph));
     },

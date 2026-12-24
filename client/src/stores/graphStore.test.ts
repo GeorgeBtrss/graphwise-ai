@@ -17,6 +17,32 @@ const connectedGraph: GraphResponse = {
 
 describe("graph store", () => {
   beforeEach(() => useGraphStore.getState().reset());
+  it("keeps named connection edits reversible and guards both directions", () => {
+    const store = useGraphStore.getState;
+    store().reset({ ...connectedGraph, edges: [] });
+    expect(store().connect("api", "api")).toBeNull();
+    expect(store().connect("api", "missing")).toBeNull();
+    const id = store().connect("api", "db", " Queries ")!;
+    expect(store().connect("api", "db")).toBeNull();
+    expect(store().connect("db", "api")).toBeNull();
+    expect(store().past).toHaveLength(1);
+    store().renameEdge(id, "SQL");
+    store().reverseEdge(id);
+    const reversed = { id, source: "db", target: "api", label: "SQL" };
+    expect(graphSaveContent().edges).toEqual([reversed]);
+    store().removeEdge(id);
+    expect(store().nodes).toHaveLength(2);
+    store().undo();
+    expect(graphSaveContent().edges).toEqual([reversed]);
+    store().undo();
+    store().undo();
+    expect(graphSaveContent().edges).toEqual([
+      { id, source: "api", target: "db", label: "Queries" },
+    ]);
+    store().redo();
+    store().renameEdge(id, " ");
+    expect(graphSaveContent().edges[0]).not.toHaveProperty("label");
+  });
   it("starts with an empty draft", () => {
     expect(graphSaveContent()).toEqual({
       name: "Untitled graph",

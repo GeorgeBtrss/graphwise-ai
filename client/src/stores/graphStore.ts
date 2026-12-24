@@ -19,6 +19,10 @@ type GraphState = {
   changeNode: (id: string, patch: Partial<GraphNodeData>) => void;
   removeLabel: (id: string) => void;
   edges: Edge[];
+  connect: (source: string, target: string, label?: string) => string | null;
+  renameEdge: (id: string, label: string) => void;
+  reverseEdge: (id: string) => void;
+  removeEdge: (id: string) => void;
   past: GraphSaveContent[];
   future: GraphSaveContent[];
   savedContent: GraphSaveContent | null;
@@ -33,6 +37,24 @@ type GraphState = {
   redo: () => void;
   markSaved: (graph: GraphResponse, revision: number) => void;
 };
+
+export function canConnect(
+  { nodes, edges }: Pick<GraphState, "nodes" | "edges">,
+  source: string,
+  target: string,
+) {
+  return (
+    source !== target &&
+    edges.length < 2000 &&
+    nodes.some((n) => n.id === source) &&
+    nodes.some((n) => n.id === target) &&
+    !edges.some(
+      (e) =>
+        (e.source === source && e.target === target) ||
+        (e.source === target && e.target === source),
+    )
+  );
+}
 
 function sameContent(a: GraphSaveContent, b: GraphSaveContent | null) {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -82,6 +104,30 @@ export const useGraphStore = create<GraphState>((set, get) => ({
       ),
     }),
   edges: [],
+  connect: (source, target, label) => {
+    const state = get();
+    if (!canConnect(state, source, target)) return null;
+    const id = crypto.randomUUID();
+    state.edit({
+      edges: [
+        ...state.edges,
+        { id, source, target, label: label?.trim() || undefined },
+      ],
+    });
+    return id;
+  },
+  renameEdge: (id, label) =>
+    get().edit({
+      edges: get().edges.map((e) => (e.id === id ? { ...e, label } : e)),
+    }),
+  reverseEdge: (id) =>
+    get().edit({
+      edges: get().edges.map((e) =>
+        e.id === id ? { ...e, source: e.target, target: e.source } : e,
+      ),
+    }),
+  removeEdge: (id) =>
+    get().edit({ edges: get().edges.filter((e) => e.id !== id) }),
   past: [],
   future: [],
   savedContent: null,
@@ -202,7 +248,12 @@ function saveContent({
         labelIds: data.labelIds,
       },
     })),
-    edges: edges.map(({ id, source, target }) => ({ id, source, target })),
+    edges: edges.map(({ id, source, target, label }) => ({
+      id,
+      source,
+      target,
+      ...(typeof label === "string" && label.trim() ? { label } : {}),
+    })),
   };
 }
 

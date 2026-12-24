@@ -1,13 +1,7 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { PropertyPanel } from "./PropertyPanel";
 import type { GraphNodeData } from "@graphwise/shared";
 import { useGraphStore } from "../stores/graphStore";
 import { NodeLabels } from "./NodeLabels";
-
-const narrow = window.matchMedia("(max-width: 950px)");
-function subscribe(listener: () => void) {
-  narrow.addEventListener("change", listener);
-  return () => narrow.removeEventListener("change", listener);
-}
 
 export function NodeProperties({
   id,
@@ -18,13 +12,6 @@ export function NodeProperties({
   data: GraphNodeData;
   close: () => void;
 }) {
-  const mobile = useSyncExternalStore(subscribe, () => narrow.matches);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = dialog.current;
-    el?.showModal();
-    return () => el?.close();
-  }, [mobile]);
   const details = data.details ?? [];
   function change(patch: Partial<GraphNodeData>) {
     const state = useGraphStore.getState();
@@ -43,14 +30,8 @@ export function NodeProperties({
     onFocus: () => useGraphStore.getState().beginGroup(),
     onBlur: () => useGraphStore.getState().endGroup(),
   };
-  const panel = (
-    <aside className="properties" aria-label="Node properties">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Node details</h2>
-        <button aria-label="Close node details" onClick={close}>
-          ×
-        </button>
-      </div>
+  return (
+    <PropertyPanel title="Node details" close={close}>
       <label>
         Node name
         <input
@@ -132,19 +113,6 @@ export function NodeProperties({
       >
         + Add detail
       </button>
-      <p>Use Save graph to keep your edits.</p>
-    </aside>
-  );
-  return mobile ? (
-    <dialog
-      className="drawer"
-      aria-label="Node details"
-      ref={dialog}
-      onCancel={close}
-    >
-      {panel}
-    </dialog>
-  ) : (
-    panel
+    </PropertyPanel>
   );
 }

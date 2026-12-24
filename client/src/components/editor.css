@@ -196,6 +196,10 @@
   --xy-controls-button-color: var(--ink);
   --xy-controls-button-border-color: var(--line);
 }
+.editor-layout .react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
 .editor-layout .react-flow__node-default {
   background: var(--raised);
   border: 1px solid #516782;

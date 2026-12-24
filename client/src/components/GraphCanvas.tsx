@@ -17,8 +17,8 @@ import type { ReactFlowInstance } from "@xyflow/react";
 import { displayNodes } from "../lib/nodePlacement";
 
 const nodeTypes = { default: GraphNode };
+const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
 const edgeOptions = {
-  markerEnd: { type: MarkerType.ArrowClosed, color: "#7e9ebb" },
   interactionWidth: 28,
   labelStyle: { fill: "var(--ink)", fontSize: 12, fontWeight: 600 },
   labelBgStyle: { fill: "var(--canvas)" },
@@ -69,6 +69,30 @@ export function GraphCanvas({
     }
   }, [visibleNodes, pendingNode]);
   const edges = useGraphStore((state) => state.edges);
+  const visibleEdges = useMemo(() => {
+    const byId = new Map(visibleNodes.map((n) => [n.id, n]));
+    return edges.map((edge) => {
+      const from = byId.get(edge.source);
+      const to = byId.get(edge.target);
+      if (!from || !to) return edge;
+      const ariaLabel =
+        from.data.label +
+        " to " +
+        to.data.label +
+        (typeof edge.label === "string" && edge.label ? ": " + edge.label : "");
+      // Handles are fixed bottom-to-top. Draw upward connections along the
+      // same path with a start marker, retaining logical direction in history.
+      return from.position.y > to.position.y
+        ? {
+            ...edge,
+            ariaLabel,
+            source: edge.target,
+            target: edge.source,
+            markerStart: arrow,
+          }
+        : { ...edge, ariaLabel, markerEnd: arrow };
+    });
+  }, [edges, visibleNodes]);
 
   const isValidConnection: IsValidConnection = ({ source, target }) =>
     canConnect(useGraphStore.getState(), source, target);
@@ -112,7 +136,7 @@ export function GraphCanvas({
         onNodeClick={(_, node) => inspect(node.id)}
         onPaneClick={() => inspect(null)}
         nodes={visibleNodes}
-        edges={edges}
+        edges={visibleEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeDragStart={() => useGraphStore.getState().beginGroup()}

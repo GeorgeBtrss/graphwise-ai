@@ -44,6 +44,17 @@ node using it. Deleting it removes all assignments in that graph. Undo restores
 them. Use Save to persist edits. If an older tab reports an incompatible graph
 format, reload it before editing again.
 
+## Connections
+
+Drag between node handles, or open node details and choose **Add connection**.
+Search for the destination and optionally enter a name of up to 80 characters.
+The picker excludes the source and nodes already connected in either direction.
+
+Select an edge on the canvas or in a node's incoming or outgoing list to rename,
+reverse or delete it. Clear the name to keep an unlabelled arrow. Undo and redo
+work with connection edits. Save the graph to persist them. An older tab may
+need a reload before editing a graph with named edges.
+
 ## Quick start
 
 With Docker Desktop running:

@@ -260,6 +260,7 @@ export function GraphEditor({
             key={current.id}
             id={current.id}
             data={current.data}
+            inspectEdge={inspectEdge}
             close={() => inspect(null)}
           />
         )}

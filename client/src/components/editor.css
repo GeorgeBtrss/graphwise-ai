@@ -132,6 +132,50 @@
 .properties .swatch {
   min-width: 0;
 }
+.connections {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.connections h4 {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  margin: 1rem 0 0.4rem;
+}
+.connections select,
+.connections .connection {
+  width: 100%;
+  min-height: 44px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  padding: 0.6rem;
+  margin-top: 4px;
+  border-radius: 8px;
+  color: var(--ink);
+}
+.connections .connection {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  text-align: left;
+  white-space: normal;
+  height: auto;
+}
+.connection small {
+  display: block;
+  color: var(--muted);
+}
+.connections .connection:hover,
+.connections .connection[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+.connection-options {
+  max-height: 12rem;
+  overflow: auto;
+}
 .detail-row {
   display: flex;
   gap: 3px;

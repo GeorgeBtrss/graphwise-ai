@@ -2,15 +2,18 @@ import { PropertyPanel } from "./PropertyPanel";
 import type { GraphNodeData } from "@graphwise/shared";
 import { useGraphStore } from "../stores/graphStore";
 import { NodeLabels } from "./NodeLabels";
+import { NodeConnections } from "./NodeConnections";
 
 export function NodeProperties({
   id,
   data,
   close,
+  inspectEdge,
 }: {
   id: string;
   data: GraphNodeData;
   close: () => void;
+  inspectEdge: (id: string) => void;
 }) {
   const details = data.details ?? [];
   function change(patch: Partial<GraphNodeData>) {
@@ -113,6 +116,7 @@ export function NodeProperties({
       >
         + Add detail
       </button>
+      <NodeConnections id={id} inspectEdge={inspectEdge} />
     </PropertyPanel>
   );
 }

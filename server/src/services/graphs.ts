@@ -4,7 +4,10 @@ import {
   type GraphCreateContent,
 } from "@graphwise/shared";
 import { workspaceWrite } from "./organization.js";
-import type { GraphRepository } from "../repositories/graphs.js";
+import {
+  writableVersion,
+  type GraphRepository,
+} from "../repositories/graphs.js";
 
 export class GraphFormatError extends Error {
   constructor() {
@@ -58,8 +61,11 @@ export function createGraphService(repository: GraphRepository) {
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
       const graph = await repository.update(ownerId, id, content);
-      if (!graph && (await repository.find(ownerId, id)))
-        throw new GraphFormatError();
+      if (!graph) {
+        const existing = await repository.find(ownerId, id);
+        if (existing && existing.version > writableVersion(content))
+          throw new GraphFormatError();
+      }
       return editorGraph(requireGraph(graph));
     },
   };

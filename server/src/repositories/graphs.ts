@@ -3,6 +3,14 @@ import { and, desc, eq, lte, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
+export function writableVersion(content: GraphSaveContent) {
+  return content.nodeLabels === undefined
+    ? 1
+    : content.supportsEdgeLabels
+      ? 3
+      : 2;
+}
+
 function editorColumns(input: GraphCreateContent) {
   const { nodeLabels, name, nodes, edges, folderId } = input;
   const content = { name, nodes, edges, ...(folderId ? { folderId } : {}) };
@@ -97,10 +105,7 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
           and(
             eq(graphs.id, id),
             eq(graphs.ownerId, ownerId),
-            lte(
-              graphs.version,
-              labels === undefined ? 1 : content.supportsEdgeLabels ? 3 : 2,
-            ),
+            lte(graphs.version, writableVersion(content)),
           ),
         )
         .returning();

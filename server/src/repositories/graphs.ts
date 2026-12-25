@@ -1,9 +1,19 @@
 import type { GraphSaveContent, GraphCreateContent } from "@graphwise/shared";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, lte, sql } from "drizzle-orm";
 import type { createDb } from "../db/client.js";
 import { graphs } from "../db/schema.js";
 
-function editorColumns({ nodeLabels, ...content }: GraphCreateContent) {
+export function writableVersion(content: GraphSaveContent) {
+  return content.nodeLabels === undefined
+    ? 1
+    : content.supportsEdgeLabels
+      ? 3
+      : 2;
+}
+
+function editorColumns(input: GraphCreateContent) {
+  const { nodeLabels, name, nodes, edges, folderId } = input;
+  const content = { name, nodes, edges, ...(folderId ? { folderId } : {}) };
   const enhanced =
     nodeLabels !== undefined ||
     content.nodes.some(
@@ -12,7 +22,7 @@ function editorColumns({ nodeLabels, ...content }: GraphCreateContent) {
     );
   return {
     ...content,
-    version: enhanced ? 2 : 1,
+    version: edges.some((edge) => edge.label) ? 3 : enhanced ? 2 : 1,
     labels: nodeLabels?.map((label) => ({ ...label, kind: "node" })),
   };
 }
@@ -95,7 +105,7 @@ export function createGraphRepository(db: ReturnType<typeof createDb>) {
           and(
             eq(graphs.id, id),
             eq(graphs.ownerId, ownerId),
-            labels === undefined ? eq(graphs.version, 1) : undefined,
+            lte(graphs.version, writableVersion(content)),
           ),
         )
         .returning();

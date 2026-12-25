@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
+import { EdgeProperties } from "./EdgeProperties";
 import { nextPosition } from "../lib/nodePlacement";
 import { NodeProperties } from "./NodeProperties";
 import { ResponsivePanel } from "./ResponsivePanel";
@@ -23,9 +24,22 @@ export function GraphEditor({
   }, []);
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
-  const [inspected, inspect] = useState<string | null>(null);
+  const [inspected, setInspected] = useState<
+    { node: string } | { edge: string } | null
+  >(null);
+  const inspect = (id: string | null) =>
+    setInspected(id === null ? null : { node: id });
+  const inspectEdge = (id: string) => setInspected({ edge: id });
   const pendingNode = useRef<string | null>(null);
-  const current = nodes.find((n) => n.id === inspected);
+  const current =
+    inspected && "node" in inspected
+      ? nodes.find((n) => n.id === inspected.node)
+      : undefined;
+  const edge = useGraphStore((s) =>
+    inspected && "edge" in inspected
+      ? s.edges.find((e) => e.id === inspected.edge)
+      : undefined,
+  );
   const dirty = useGraphStore((s) => s.dirty);
   const canUndo = useGraphStore((s) => s.past.length > 0);
   const canRedo = useGraphStore((s) => s.future.length > 0);
@@ -178,8 +192,8 @@ export function GraphEditor({
               </div>
             )}
             <p className="node-help">
-              Drag between node handles to connect. Select an edge and press
-              Backspace to remove it.
+              Drag between handles or open node details to connect. Select an
+              edge to edit it.
             </p>
             {nodes.map((node) => (
               <div
@@ -228,13 +242,25 @@ export function GraphEditor({
           </aside>
         </ResponsivePanel>
         <div className="min-w-40 flex-1">
-          <GraphCanvas inspect={inspect} pendingNode={pendingNode} />
+          <GraphCanvas
+            inspect={inspect}
+            inspectEdge={inspectEdge}
+            pendingNode={pendingNode}
+          />
         </div>
+        {edge && (
+          <EdgeProperties
+            key={edge.id}
+            edge={edge}
+            close={() => inspect(null)}
+          />
+        )}
         {current && (
           <NodeProperties
             key={current.id}
             id={current.id}
             data={current.data}
+            inspectEdge={inspectEdge}
             close={() => inspect(null)}
           />
         )}

@@ -52,6 +52,7 @@ const edgeSchema = z.strictObject({
   id: idSchema,
   source: idSchema,
   target: idSchema,
+  label: z.string().trim().min(1).max(80).optional(),
 });
 
 export const graphNameSchema = z.strictObject({
@@ -65,6 +66,7 @@ export const graphSaveContentSchema = z
     nodes: z.array(nodeSchema).max(500),
     edges: z.array(edgeSchema).max(2000),
     nodeLabels: definitions.optional(),
+    supportsEdgeLabels: z.literal(true).optional(),
   })
   .superRefine((graph, ctx) => {
     const nodeIds = new Set<string>();

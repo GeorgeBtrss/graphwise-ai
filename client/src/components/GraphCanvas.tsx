@@ -2,14 +2,14 @@ import {
   Background,
   Controls,
   ReactFlow,
-  addEdge,
+  MarkerType,
   type IsValidConnection,
   type Node,
   type OnEdgesChange,
   type OnNodesChange,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useGraphStore } from "../stores/graphStore";
+import { canConnect, useGraphStore } from "../stores/graphStore";
 import type { GraphNodeData } from "@graphwise/shared";
 import { GraphNode } from "./GraphNode";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
@@ -17,12 +17,21 @@ import type { ReactFlowInstance } from "@xyflow/react";
 import { displayNodes } from "../lib/nodePlacement";
 
 const nodeTypes = { default: GraphNode };
+const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
+const edgeOptions = {
+  interactionWidth: 28,
+  labelStyle: { fill: "var(--ink)", fontSize: 12, fontWeight: 600 },
+  labelBgStyle: { fill: "var(--canvas)" },
+  labelBgBorderRadius: 5,
+};
 
 export function GraphCanvas({
   inspect,
+  inspectEdge,
   pendingNode,
 }: {
   inspect: (id: string | null) => void;
+  inspectEdge: (id: string) => void;
   pendingNode: RefObject<string | null>;
 }) {
   const nodes = useGraphStore((state) => state.nodes);
@@ -60,18 +69,33 @@ export function GraphCanvas({
     }
   }, [visibleNodes, pendingNode]);
   const edges = useGraphStore((state) => state.edges);
+  const visibleEdges = useMemo(() => {
+    const byId = new Map(visibleNodes.map((n) => [n.id, n]));
+    return edges.map((edge) => {
+      const from = byId.get(edge.source);
+      const to = byId.get(edge.target);
+      if (!from || !to) return edge;
+      const ariaLabel =
+        from.data.label +
+        " to " +
+        to.data.label +
+        (typeof edge.label === "string" && edge.label ? ": " + edge.label : "");
+      // Handles are fixed bottom-to-top. Draw upward connections along the
+      // same path with a start marker, retaining logical direction in history.
+      return from.position.y > to.position.y
+        ? {
+            ...edge,
+            ariaLabel,
+            source: edge.target,
+            target: edge.source,
+            markerStart: arrow,
+          }
+        : { ...edge, ariaLabel, markerEnd: arrow };
+    });
+  }, [edges, visibleNodes]);
 
-  const isValidConnection: IsValidConnection = (connection) =>
-    connection.source !== connection.target &&
-    !useGraphStore
-      .getState()
-      .edges.some(
-        (edge) =>
-          (edge.source === connection.source &&
-            edge.target === connection.target) ||
-          (edge.source === connection.target &&
-            edge.target === connection.source),
-      );
+  const isValidConnection: IsValidConnection = ({ source, target }) =>
+    canConnect(useGraphStore.getState(), source, target);
 
   const onNodesChange: OnNodesChange<Node<GraphNodeData>> = (changes) => {
     const state = useGraphStore.getState();
@@ -107,10 +131,12 @@ export function GraphCanvas({
           flow.current = api;
         }}
         nodeTypes={nodeTypes}
+        defaultEdgeOptions={edgeOptions}
+        onEdgeClick={(_, edge) => inspectEdge(edge.id)}
         onNodeClick={(_, node) => inspect(node.id)}
         onPaneClick={() => inspect(null)}
         nodes={visibleNodes}
-        edges={edges}
+        edges={visibleEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onNodeDragStart={() => useGraphStore.getState().beginGroup()}
@@ -123,19 +149,8 @@ export function GraphCanvas({
         }}
         onDelete={() => useGraphStore.getState().endGroup()}
         isValidConnection={isValidConnection}
-        onConnect={(connection) => {
-          if (!isValidConnection(connection)) return;
-          const state = useGraphStore.getState();
-          state.edit({
-            edges: addEdge(
-              {
-                id: crypto.randomUUID(),
-                source: connection.source,
-                target: connection.target,
-              },
-              state.edges,
-            ),
-          });
+        onConnect={({ source, target }) => {
+          useGraphStore.getState().connect(source, target);
         }}
         forceColorMode="dark"
         fitView

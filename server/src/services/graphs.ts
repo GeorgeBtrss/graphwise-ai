@@ -4,11 +4,16 @@ import {
   type GraphCreateContent,
 } from "@graphwise/shared";
 import { workspaceWrite } from "./organization.js";
-import type { GraphRepository } from "../repositories/graphs.js";
+import {
+  writableVersion,
+  type GraphRepository,
+} from "../repositories/graphs.js";
 
 export class GraphFormatError extends Error {
   constructor() {
-    super("This graph has enhanced nodes. Reload Graphwise before editing it.");
+    super(
+      "This graph uses newer features. Reload Graphwise before editing it.",
+    );
   }
 }
 
@@ -56,12 +61,11 @@ export function createGraphService(repository: GraphRepository) {
     },
     async update(ownerId: string, id: string, content: GraphSaveContent) {
       const graph = await repository.update(ownerId, id, content);
-      if (
-        !graph &&
-        !content.nodeLabels &&
-        (await repository.find(ownerId, id))?.version === 2
-      )
-        throw new GraphFormatError();
+      if (!graph) {
+        const existing = await repository.find(ownerId, id);
+        if (existing && existing.version > writableVersion(content))
+          throw new GraphFormatError();
+      }
       return editorGraph(requireGraph(graph));
     },
   };

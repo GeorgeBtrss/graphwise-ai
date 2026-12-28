@@ -19,7 +19,7 @@ function clear(points: Point[], boxes: Box[], padding: number) {
       !i ||
       !boxes.some((box) =>
         intersects(
-          points[i - 1],
+          points[i - 1] ?? point,
           point,
           box,
           i === 1 || i === points.length - 1 ? 0 : padding,
@@ -94,11 +94,13 @@ export function routeEdge(
 export function roundedPath(points: Point[]) {
   const first = points[0],
     last = points[points.length - 1];
+  if (!first || !last) return "";
   let path = "M " + first.x + " " + first.y;
   for (let i = 1; i < points.length - 1; i++) {
     const p = points[i],
       a = points[i - 1],
       b = points[i + 1];
+    if (!a || !p || !b) continue;
     const radius = Math.min(
       8,
       Math.hypot(a.x - p.x, a.y - p.y) / 2,

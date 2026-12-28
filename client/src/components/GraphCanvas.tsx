@@ -19,6 +19,8 @@ import { GraphEdge, Obstacles } from "./GraphEdge";
 
 const nodeTypes = { default: GraphNode };
 const edgeTypes = { routed: GraphEdge };
+// React Flow fits node bounds only. Leave horizontal room for side lanes.
+const routedFit = { padding: { x: "22%", y: "8%" } } as const;
 const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
 const edgeOptions = {
   type: "routed",
@@ -63,7 +65,7 @@ export function GraphCanvas({
       bounds.width * zoom <= width * 1.5 &&
       bounds.height * zoom <= height * 1.5
     ) {
-      void api.fitView({ maxZoom: zoom });
+      void api.fitView({ ...routedFit, maxZoom: zoom });
     } else {
       void api.setViewport({
         x: x + Math.max(16 - left, Math.min(0, width - right - 16)),
@@ -160,6 +162,7 @@ export function GraphCanvas({
           }}
           forceColorMode="dark"
           fitView
+          fitViewOptions={edges.length ? routedFit : undefined}
         >
           <Background gap={22} size={1.3} color="#30425a" />
           <Controls showInteractive={false} />

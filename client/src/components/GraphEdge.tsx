@@ -19,10 +19,18 @@ export function GraphEdge({
   labelBgBorderRadius,
 }: EdgeProps) {
   const boxes = useContext(Obstacles);
+  const chars = typeof label === "string" ? Array.from(label) : [];
+  const caption = chars.length > 16 ? chars.slice(0, 15).join("") + "…" : label;
+  const width = chars.length ? Math.min(chars.length, 16) * 9 + 18 : 0;
   const route = useMemo(
     () =>
-      routeEdge({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, boxes),
-    [sourceX, sourceY, targetX, targetY, boxes],
+      routeEdge(
+        { x: sourceX, y: sourceY },
+        { x: targetX, y: targetY },
+        boxes,
+        width,
+      ),
+    [sourceX, sourceY, targetX, targetY, boxes, width],
   );
   return (
     <BaseEdge
@@ -30,7 +38,8 @@ export function GraphEdge({
       markerStart={markerStart}
       markerEnd={markerEnd}
       interactionWidth={interactionWidth}
-      label={label}
+      label={caption}
+      labelBgPadding={[8, 7]}
       labelX={route.label.x}
       labelY={route.label.y}
       labelStyle={labelStyle}

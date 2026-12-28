@@ -35,7 +35,7 @@ export function displayNodes<T extends Node>(nodes: T[]): T[] {
   return shifted.size ? nodes.map((n) => shifted.get(n.id) ?? n) : nodes;
 }
 
-function bounds(node: Node) {
+export function bounds(node: Node) {
   const { x, y } = node.position;
   return {
     x,

@@ -42,3 +42,13 @@ it("keeps finite geometry for a buried handle", () => {
     "M 100 60 L 100 400",
   );
 });
+
+it("clears a dense row at the graph node limit", () => {
+  const row = Array.from({ length: 500 }, (_, i) => ({
+    ...box,
+    x: (i - 250) * 200,
+    right: (i - 249) * 200,
+  }));
+  const route = routeEdge(start, end, row);
+  expect(Math.abs(route.label.x)).toBeGreaterThan(50000);
+});

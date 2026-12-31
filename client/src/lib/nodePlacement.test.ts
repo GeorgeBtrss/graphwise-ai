@@ -25,6 +25,12 @@ it("reserves space before measurement", () => {
   ).toEqual({ x: 0, y: 168 });
 });
 
+it("keeps routing space when a collapsed card just touches its neighbor", () => {
+  const saved = [card(0, 0, 94), card(0, 94)];
+  expect(displayNodes(saved)[1]?.position.y).toBe(142);
+  expect(saved[1]?.position.y).toBe(94);
+});
+
 it("keeps a displaced card's original spot free on collapse", () => {
   const nodes = [
     card(0, 0, 400),

@@ -13,9 +13,9 @@ import "@xyflow/react/dist/style.css";
 import { canConnect, useGraphStore } from "../stores/graphStore";
 import type { GraphNodeData } from "@graphwise/shared";
 import { GraphNode } from "./GraphNode";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
-import { bounds, displayNodes } from "../lib/nodePlacement";
+import { bounds, displayNodes, dragContacts } from "../lib/nodePlacement";
 import { GraphEdge, Obstacles } from "./GraphEdge";
 import { useDiagramFit } from "./useDiagramFit";
 
@@ -37,7 +37,11 @@ export function GraphCanvas({
   pendingNode: RefObject<string | null>;
 }) {
   const nodes = useGraphStore((state) => state.nodes);
-  const visibleNodes = useMemo(() => displayNodes(nodes), [nodes]);
+  const [contacts, setContacts] = useState<ReturnType<typeof dragContacts>>();
+  const visibleNodes = useMemo(
+    () => displayNodes(nodes, contacts),
+    [nodes, contacts],
+  );
   const obstacles = useMemo(() => visibleNodes.map(bounds), [visibleNodes]);
   const canvas = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
@@ -104,6 +108,9 @@ export function GraphCanvas({
   const onNodesChange: OnNodesChange<Node<GraphNodeData>> = (changes) => {
     const state = useGraphStore.getState();
     const nodes = changes.applyTo(state.nodes);
+    if (nodes.some((n) => n.dragging))
+      setContacts((previous) => dragContacts(nodes, previous));
+    else setContacts(undefined);
     const edges = state.edges.filter(
       (edge) =>
         nodes.some((node) => node.id === edge.source) &&

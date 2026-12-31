@@ -6,7 +6,11 @@ const fallback = { width: 284, height: 120 };
 
 // Only the canvas receives these offsets. Start from saved positions on every
 // pass so repeated expansion, undo and reopening cannot accumulate movement.
-export function displayNodes<T extends Node>(nodes: T[]): T[] {
+export function displayNodes<T extends Node>(
+  nodes: T[],
+  contacts?: Contacts,
+): T[] {
+  if (nodes.some((n) => n.dragging)) return previewDrag(nodes, contacts);
   const placed: { node: T; box: ReturnType<typeof bounds> }[] = [];
   const shifted = new Map<string, T>();
   for (const node of [...nodes].sort((a, b) => a.position.y - b.position.y)) {
@@ -47,6 +51,89 @@ export function bounds(node: Node) {
     right: x + (node.measured?.width || fallback.width),
     bottom: y + (node.measured?.height || fallback.height),
   };
+}
+
+type Box = ReturnType<typeof bounds>;
+type Side = "left" | "right" | "up" | "down";
+type Contacts = Map<string, { source: string; side: Side }>;
+
+function overlaps(a: Box, b: Box) {
+  return a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+}
+
+function direction(a: Box, b: Box): Side {
+  const depths = {
+    right: a.right - b.x,
+    left: b.right - a.x,
+    down: a.bottom - b.y,
+    up: b.bottom - a.y,
+  };
+  const min = Math.min(...Object.values(depths));
+  if (min === depths.right) return "right";
+  if (min === depths.left) return "left";
+  return min === depths.down ? "down" : "up";
+}
+
+// Keep the entry side until the pointer-driven card clears the original
+// footprint. Recomputing the nearest side mid-crossing would flip the push.
+export function dragContacts(nodes: Node[], previous?: Contacts): Contacts {
+  const next: Contacts = new Map();
+  const moving = nodes.filter((n) => n.dragging);
+  if (!moving.length) return next;
+  const resting = displayNodes(nodes.filter((n) => !n.dragging));
+  for (const source of moving) {
+    const a = bounds(source);
+    for (const node of resting) {
+      const b = bounds(node);
+      if (!overlaps(a, b)) continue;
+      const old = previous?.get(node.id);
+      next.set(
+        node.id,
+        old?.source === source.id
+          ? old
+          : { source: source.id, side: direction(a, b) },
+      );
+    }
+  }
+  return next;
+}
+
+function previewDrag<T extends Node>(
+  nodes: T[],
+  contacts = dragContacts(nodes),
+) {
+  const resting = displayNodes(nodes.filter((n) => !n.dragging));
+  const visible = new Map(resting.map((n) => [n.id, n]));
+  const sources = new Map(
+    nodes.filter((n) => n.dragging).map((n) => [n.id, n]),
+  );
+  const queue = [...contacts].map(([id, { source, side }]) => ({
+    id,
+    side,
+    source: sources.get(source),
+  }));
+  const moved = new Set<string>();
+  for (const { id, side, source } of queue) {
+    const node = visible.get(id);
+    if (!node || !source || moved.has(id)) continue;
+    const a = bounds(source),
+      b = bounds(node);
+    if (!overlaps(a, b)) continue;
+    const position = { ...node.position };
+    if (side === "right") position.x = a.right + horizontalGap;
+    if (side === "left") position.x = a.x - horizontalGap - (b.right - b.x);
+    if (side === "down") position.y = a.bottom + verticalGap;
+    if (side === "up") position.y = a.y - verticalGap - (b.bottom - b.y);
+    const pushed = { ...node, position };
+    visible.set(id, pushed);
+    moved.add(id);
+    const box = bounds(pushed);
+    for (const other of resting) {
+      if (!moved.has(other.id) && overlaps(box, bounds(other)))
+        queue.push({ id: other.id, side, source: pushed });
+    }
+  }
+  return nodes.map((n) => visible.get(n.id) ?? n);
 }
 
 export function nextPosition(saved: Node[]) {

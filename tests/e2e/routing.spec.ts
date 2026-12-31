@@ -55,6 +55,37 @@ for (const width of [1440, 375, 320]) {
       try {
         await page.goto("/");
         await page.getByRole("button", { name, exact: true }).click();
+        if (width === 1440) {
+          // Drag before opening an inspector resizes and recenters the canvas.
+          const card = (title: string) =>
+            page.locator(".react-flow__node").filter({ hasText: title });
+          const api = card("API");
+          const line = page.locator(
+            '[aria-label="Web to DB: Sync"] .react-flow__edge-path',
+          );
+          await expect(line).toHaveAttribute("d", /Q/);
+          await expectDiagramInsideCanvas(page);
+          await api.hover();
+          const rect = await api.boundingBox();
+          if (!rect) throw new Error("Missing API card");
+          await page.mouse.down();
+          await page.mouse.move(
+            rect.x + rect.width * 1.5 + 50,
+            rect.y + rect.height / 2,
+            { steps: 12 },
+          );
+          await page.mouse.up();
+          await expect
+            .poll(async () => {
+              const web = await card("Web").boundingBox();
+              const moved = await api.boundingBox();
+              return !!web && !!moved && moved.x > web.x + web.width;
+            })
+            .toBe(true);
+          await expect(line).not.toHaveAttribute("d", /Q/);
+          await page.getByRole("button", { name: "Undo", exact: true }).click();
+          await expect(line).toHaveAttribute("d", /Q/);
+        }
         for (const { label } of data.edges) {
           const caption = page.getByText(label, { exact: true });
           await expect(caption).toBeVisible();
@@ -82,23 +113,6 @@ for (const width of [1440, 375, 320]) {
           await page
             .getByRole("button", { name: "Close edge details" })
             .click();
-          const api = page
-            .locator(".react-flow__node")
-            .filter({ hasText: "API" });
-          const rect = await api.boundingBox();
-          if (!rect) throw new Error("Missing API card");
-          const x = rect.x + rect.width / 2,
-            y = rect.y + rect.height / 2;
-          const line = page.locator(
-            '[aria-label="Web to DB: Sync"] .react-flow__edge-path',
-          );
-          await page.mouse.move(x, y);
-          await page.mouse.down();
-          await page.mouse.move(x + rect.width + 50, y, { steps: 12 });
-          await page.mouse.up();
-          await expect(line).not.toHaveAttribute("d", /Q/);
-          await page.getByRole("button", { name: "Undo", exact: true }).click();
-          await expect(line).toHaveAttribute("d", /Q/);
         }
       } finally {
         await request.delete("/api/graphs/" + graph.id);

@@ -240,18 +240,25 @@
   --xy-controls-button-color: var(--ink);
   --xy-controls-button-border-color: var(--line);
 }
-.editor-layout .react-flow__edge .react-flow__edge-text {
+.editor-layout .edge-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1002;
   pointer-events: all;
   cursor: pointer;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 6px 8px;
+  white-space: nowrap;
 }
-.editor-layout .react-flow__edge-textbg {
-  stroke: var(--line);
-  cursor: pointer;
-}
-.editor-layout
-  .react-flow__edge:is(:hover, .selected)
-  .react-flow__edge-textbg {
-  stroke: var(--accent);
+.editor-layout .edge-caption:is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--accent);
 }
 @media (pointer: coarse), (max-width: 600px) {
   .editor-layout .react-flow__edge-interaction {
@@ -259,6 +266,7 @@
     vector-effect: non-scaling-stroke;
   }
 }
+.editor-layout .react-flow__edge-path.caption-hovered,
 .editor-layout .react-flow__edge:hover .react-flow__edge-path,
 .editor-layout .react-flow__edge.selected .react-flow__edge-path {
   stroke: var(--accent);

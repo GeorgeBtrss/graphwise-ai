@@ -25,9 +25,6 @@ const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
 const edgeOptions = {
   type: "routed",
   interactionWidth: 28,
-  labelStyle: { fill: "var(--ink)", fontSize: 12, fontWeight: 600 },
-  labelBgStyle: { fill: "var(--canvas)" },
-  labelBgBorderRadius: 5,
 };
 
 export function GraphCanvas({
@@ -135,6 +132,7 @@ export function GraphCanvas({
       <Obstacles value={obstacles}>
         <ReactFlow
           edgeTypes={edgeTypes}
+          elevateEdgesOnSelect={false}
           onInit={(api) => {
             flow.current = api;
           }}

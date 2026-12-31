@@ -86,7 +86,7 @@ test("a connection across a stack stays selectable after reopening", async ({
     );
     await expect(path).toHaveAttribute("d", /Q/);
     await button("Expand all").click();
-    const label = page.locator(".react-flow__edge").getByText("Sync");
+    const label = page.getByRole("button", { name: "Sync", exact: true });
     await expect(label).toBeInViewport();
     await label.click({ timeout: 5000 });
     const input = page.getByRole("textbox", { name: "Connection name" });
@@ -112,9 +112,8 @@ test("a connection across a stack stays selectable after reopening", async ({
     const longName = "Background synchronization";
     await input.fill(longName);
     await button("Close edge details").click();
-    const shortened = page
-      .locator(".react-flow__edge")
-      .getByText(/Background.*…/);
+    const shortened = page.getByRole("button", { name: longName, exact: true });
+    await expect(shortened).toHaveText(/Background.*…/);
     await button("Fit View").click();
     await expect(shortened).toBeInViewport({ ratio: 1 });
     await shortened.click({ timeout: 5000 });

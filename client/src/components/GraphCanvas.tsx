@@ -76,7 +76,10 @@ export function GraphCanvas({
         (container.clientWidth - 40) / (box.right - box.x),
         (container.clientHeight - 48) / (box.bottom - box.y),
       );
-      void api.setCenter((box.x + box.right) / 2, (box.y + box.bottom) / 2, {
+      // React Flow may still have the inspector-open width until ResizeObserver runs.
+      void api.setViewport({
+        x: (container.clientWidth - (box.x + box.right) * zoom) / 2,
+        y: (container.clientHeight - (box.y + box.bottom) * zoom) / 2,
         zoom,
       });
     });

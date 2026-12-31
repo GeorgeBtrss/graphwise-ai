@@ -31,6 +31,21 @@ to edit the node list in the editor. Close either drawer with Escape or ×.
 Use the canvas controls to zoom or fit the graph. Sign out from the account
 menu in the upper right.
 
+## Find a node
+
+Open **Nodes** or press **Ctrl+K** (**Cmd+K** on Mac). Search the current
+graph by node name, description, detail point or label name. Choose **Filter
+by label** to include nodes with any of the selected labels. The text query
+narrows those results further.
+
+Use the arrow keys and Enter, select a result, or use **◎** beside a node
+or connection to centre the canvas on that node. Press Escape to clear a
+search. **Fit View** brings the diagram back into view and resumes automatic
+fitting. Searching and navigating leave your graph and undo history unchanged.
+
+During a drag, nearby nodes move aside temporarily. Drag past them to see
+them return. Releasing the dragged node applies the usual card spacing.
+
 ## Node details
 
 Select a node to open its properties. Double-click its title for a quick rename.

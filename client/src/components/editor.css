@@ -225,6 +225,33 @@
   color: var(--accent);
   border-color: currentColor;
 }
+.editor-layout .jump.search-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: var(--canvas);
+  flex-basis: auto;
+  margin-bottom: 8px;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.search-result .node-tag {
+  grid-column: 1/-1;
+  justify-self: start;
+}
+.editor-layout .jump.search-result:is(:hover, :focus-visible),
+.editor-layout .react-flow__node.search-match {
+  background: var(--selected);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #78dcff30;
+}
+.editor-layout .search-muted:not(:hover, :focus-within, .selected) {
+  opacity: 0.38;
+}
 .node-help {
   order: 1;
   margin-top: auto;

@@ -26,6 +26,8 @@ export function NodeSearch({
         type="search"
         placeholder="Search nodes"
         aria-label="Find nodes"
+        aria-keyshortcuts="Control+k Meta+k"
+        title="Find nodes (Ctrl/⌘ K). Use arrow keys to browse and Enter to centre."
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />

@@ -28,11 +28,13 @@ const edgeOptions = {
 };
 
 export function GraphCanvas({
+  matches,
   destination,
   inspect,
   inspectEdge,
   pendingNode,
 }: {
+  matches: ReadonlySet<string> | null;
   destination: { id: string } | null;
   inspect: (id: string | null) => void;
   inspectEdge: (id: string) => void;
@@ -45,6 +47,16 @@ export function GraphCanvas({
     [nodes, contacts],
   );
   const obstacles = useMemo(() => visibleNodes.map(bounds), [visibleNodes]);
+  const styledNodes = useMemo(
+    () =>
+      matches
+        ? visibleNodes.map((node) => ({
+            ...node,
+            className: matches.has(node.id) ? "search-match" : "search-muted",
+          }))
+        : visibleNodes,
+    [matches, visibleNodes],
+  );
   const canvas = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
   const edges = useGraphStore((state) => state.edges);
@@ -102,7 +114,11 @@ export function GraphCanvas({
   }, [visibleNodes, pendingNode]);
   const visibleEdges = useMemo(() => {
     const byId = new Map(visibleNodes.map((n) => [n.id, n]));
-    return edges.map((edge) => {
+    return edges.map((stored) => {
+      const edge =
+        matches && !matches.has(stored.source) && !matches.has(stored.target)
+          ? { ...stored, className: "search-muted", data: { muted: true } }
+          : stored;
       const from = byId.get(edge.source);
       const to = byId.get(edge.target);
       if (!from || !to) return edge;
@@ -123,7 +139,7 @@ export function GraphCanvas({
           }
         : { ...edge, ariaLabel, markerEnd: arrow };
     });
-  }, [edges, visibleNodes]);
+  }, [edges, visibleNodes, matches]);
 
   const isValidConnection: IsValidConnection = ({ source, target }) =>
     canConnect(useGraphStore.getState(), source, target);
@@ -172,7 +188,7 @@ export function GraphCanvas({
           onEdgeClick={(_, edge) => inspectEdge(edge.id)}
           onNodeClick={(_, node) => inspect(node.id)}
           onPaneClick={() => inspect(null)}
-          nodes={visibleNodes}
+          nodes={styledNodes}
           edges={visibleEdges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}

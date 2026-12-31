@@ -6,6 +6,7 @@ import { roundedPath, routeEdge } from "../lib/edgeRouting";
 export const Obstacles = createContext<ReturnType<typeof bounds>[]>([]);
 
 export function GraphEdge({
+  data,
   sourceX,
   sourceY,
   targetX,
@@ -46,7 +47,9 @@ export function GraphEdge({
         <EdgeLabelRenderer>
           <button
             type="button"
-            className="edge-caption nodrag nopan"
+            className={
+              "edge-caption nodrag nopan" + (data?.muted ? " search-muted" : "")
+            }
             aria-label={label}
             title={label}
             aria-pressed={!!selected}

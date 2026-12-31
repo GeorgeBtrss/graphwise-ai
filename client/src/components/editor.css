@@ -201,6 +201,30 @@
 .node-panel > * {
   flex-shrink: 0;
 }
+.node-search {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--muted);
+  grid-template-columns: minmax(0, 1fr);
+}
+.node-search input {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.node-search summary {
+  cursor: pointer;
+  padding-block: 6px;
+}
+.node-search button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
 .node-help {
   order: 1;
   margin-top: auto;

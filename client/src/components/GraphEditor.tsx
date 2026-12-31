@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { NodeSearch } from "./NodeSearch";
+import { searchNodes } from "../lib/graphSearch";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
@@ -24,6 +26,18 @@ export function GraphEditor({
   }, []);
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
+  const labels = useGraphStore((s) => s.nodeLabels);
+  const [query, setQuery] = useState("");
+  const [selectedLabels, setFilters] = useState<string[]>([]);
+  const field = useRef<HTMLInputElement>(null);
+  const filters = useMemo(
+    () => selectedLabels.filter((id) => labels.some((l) => l.id === id)),
+    [labels, selectedLabels],
+  );
+  const results = useMemo(
+    () => searchNodes(nodes, labels, query, filters),
+    [nodes, labels, query, filters],
+  );
   const [inspected, setInspected] = useState<
     { node: string } | { edge: string } | null
   >(null);
@@ -173,6 +187,15 @@ export function GraphEditor({
                 <span aria-hidden="true">＋ </span>Add node
               </button>
             </div>
+            <NodeSearch
+              query={query}
+              setQuery={setQuery}
+              labels={labels}
+              filters={filters}
+              setFilters={setFilters}
+              count={results.length}
+              field={field}
+            />
             {nodes.some(
               (n) => n.data.description || n.data.details?.length,
             ) && (
@@ -195,7 +218,7 @@ export function GraphEditor({
               Drag between handles or open node details to connect. Select an
               edge to edit it.
             </p>
-            {nodes.map((node) => (
+            {results.map((node) => (
               <div
                 key={node.id}
                 className="node-row"

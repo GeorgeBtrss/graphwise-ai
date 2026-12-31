@@ -14,11 +14,16 @@ import type { GraphNodeData } from "@graphwise/shared";
 import { GraphNode } from "./GraphNode";
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
-import { displayNodes } from "../lib/nodePlacement";
+import { bounds, displayNodes } from "../lib/nodePlacement";
+import { GraphEdge, Obstacles } from "./GraphEdge";
 
 const nodeTypes = { default: GraphNode };
+const edgeTypes = { routed: GraphEdge };
+// React Flow fits node bounds only. Leave horizontal room for side lanes.
+const routedFit = { padding: { x: "22%", y: "8%" } } as const;
 const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
 const edgeOptions = {
+  type: "routed",
   interactionWidth: 28,
   labelStyle: { fill: "var(--ink)", fontSize: 12, fontWeight: 600 },
   labelBgStyle: { fill: "var(--canvas)" },
@@ -36,6 +41,7 @@ export function GraphCanvas({
 }) {
   const nodes = useGraphStore((state) => state.nodes);
   const visibleNodes = useMemo(() => displayNodes(nodes), [nodes]);
+  const obstacles = useMemo(() => visibleNodes.map(bounds), [visibleNodes]);
   const canvas = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
   useEffect(() => {
@@ -59,7 +65,7 @@ export function GraphCanvas({
       bounds.width * zoom <= width * 1.5 &&
       bounds.height * zoom <= height * 1.5
     ) {
-      void api.fitView({ maxZoom: zoom });
+      void api.fitView({ ...routedFit, maxZoom: zoom });
     } else {
       void api.setViewport({
         x: x + Math.max(16 - left, Math.min(0, width - right - 16)),
@@ -126,38 +132,42 @@ export function GraphCanvas({
 
   return (
     <div ref={canvas} className="h-full w-full">
-      <ReactFlow
-        onInit={(api) => {
-          flow.current = api;
-        }}
-        nodeTypes={nodeTypes}
-        defaultEdgeOptions={edgeOptions}
-        onEdgeClick={(_, edge) => inspectEdge(edge.id)}
-        onNodeClick={(_, node) => inspect(node.id)}
-        onPaneClick={() => inspect(null)}
-        nodes={visibleNodes}
-        edges={visibleEdges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onNodeDragStart={() => useGraphStore.getState().beginGroup()}
-        onNodeDragStop={() => useGraphStore.getState().endGroup()}
-        onSelectionDragStart={() => useGraphStore.getState().beginGroup()}
-        onSelectionDragStop={() => useGraphStore.getState().endGroup()}
-        onBeforeDelete={() => {
-          useGraphStore.getState().beginGroup();
-          return Promise.resolve(true);
-        }}
-        onDelete={() => useGraphStore.getState().endGroup()}
-        isValidConnection={isValidConnection}
-        onConnect={({ source, target }) => {
-          useGraphStore.getState().connect(source, target);
-        }}
-        forceColorMode="dark"
-        fitView
-      >
-        <Background gap={22} size={1.3} color="#30425a" />
-        <Controls showInteractive={false} />
-      </ReactFlow>
+      <Obstacles value={obstacles}>
+        <ReactFlow
+          edgeTypes={edgeTypes}
+          onInit={(api) => {
+            flow.current = api;
+          }}
+          nodeTypes={nodeTypes}
+          defaultEdgeOptions={edgeOptions}
+          onEdgeClick={(_, edge) => inspectEdge(edge.id)}
+          onNodeClick={(_, node) => inspect(node.id)}
+          onPaneClick={() => inspect(null)}
+          nodes={visibleNodes}
+          edges={visibleEdges}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onNodeDragStart={() => useGraphStore.getState().beginGroup()}
+          onNodeDragStop={() => useGraphStore.getState().endGroup()}
+          onSelectionDragStart={() => useGraphStore.getState().beginGroup()}
+          onSelectionDragStop={() => useGraphStore.getState().endGroup()}
+          onBeforeDelete={() => {
+            useGraphStore.getState().beginGroup();
+            return Promise.resolve(true);
+          }}
+          onDelete={() => useGraphStore.getState().endGroup()}
+          isValidConnection={isValidConnection}
+          onConnect={({ source, target }) => {
+            useGraphStore.getState().connect(source, target);
+          }}
+          forceColorMode="dark"
+          fitView
+          fitViewOptions={edges.length ? routedFit : undefined}
+        >
+          <Background gap={22} size={1.3} color="#30425a" />
+          <Controls showInteractive={false} />
+        </ReactFlow>
+      </Obstacles>
     </div>
   );
 }

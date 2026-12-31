@@ -31,6 +31,15 @@ it("keeps routing space when a collapsed card just touches its neighbor", () => 
   expect(saved[1]?.position.y).toBe(94);
 });
 
+it("recomputes clearance from saved positions without accumulating offsets", () => {
+  const below = card(0, 168);
+  for (const height of [121, 300, 121, 120]) {
+    const nodes = [card(0, 0, height), below];
+    expect(displayNodes(nodes)[1]?.position.y).toBe(height + 48);
+    expect(below.position.y).toBe(168);
+  }
+});
+
 it("keeps a displaced card's original spot free on collapse", () => {
   const nodes = [
     card(0, 0, 400),

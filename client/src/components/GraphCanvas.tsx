@@ -1,6 +1,7 @@
 import {
   Background,
   Controls,
+  ControlButton,
   ReactFlow,
   MarkerType,
   type IsValidConnection,
@@ -16,11 +17,10 @@ import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
 import { bounds, displayNodes } from "../lib/nodePlacement";
 import { GraphEdge, Obstacles } from "./GraphEdge";
+import { useDiagramFit } from "./useDiagramFit";
 
 const nodeTypes = { default: GraphNode };
 const edgeTypes = { routed: GraphEdge };
-// React Flow fits node bounds only. Leave horizontal room for side lanes.
-const routedFit = { padding: { x: "22%", y: "8%" } } as const;
 const arrow = { type: MarkerType.ArrowClosed, color: "#7e9ebb" };
 const edgeOptions = {
   type: "routed",
@@ -41,6 +41,8 @@ export function GraphCanvas({
   const obstacles = useMemo(() => visibleNodes.map(bounds), [visibleNodes]);
   const canvas = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
+  const edges = useGraphStore((state) => state.edges);
+  const { manual, fitAll } = useDiagramFit(canvas, flow, visibleNodes, edges);
   useEffect(() => {
     const node = visibleNodes.find((n) => n.id === pendingNode.current);
     const api = flow.current;
@@ -62,7 +64,7 @@ export function GraphCanvas({
       bounds.width * zoom <= width * 1.5 &&
       bounds.height * zoom <= height * 1.5
     ) {
-      void api.fitView({ ...routedFit, maxZoom: zoom });
+      void api.fitView({ maxZoom: zoom });
     } else {
       void api.setViewport({
         x: x + Math.max(16 - left, Math.min(0, width - right - 16)),
@@ -71,7 +73,6 @@ export function GraphCanvas({
       });
     }
   }, [visibleNodes, pendingNode]);
-  const edges = useGraphStore((state) => state.edges);
   const visibleEdges = useMemo(() => {
     const byId = new Map(visibleNodes.map((n) => [n.id, n]));
     return edges.map((edge) => {
@@ -160,10 +161,33 @@ export function GraphCanvas({
           }}
           forceColorMode="dark"
           fitView
-          fitViewOptions={edges.length ? routedFit : undefined}
+          minZoom={0.05}
+          onMoveStart={(event) => {
+            if (event) manual();
+          }}
         >
           <Background gap={22} size={1.3} color="#30425a" />
-          <Controls showInteractive={false} />
+          <Controls
+            showInteractive={false}
+            showFitView={false}
+            onZoomIn={manual}
+            onZoomOut={manual}
+          >
+            <ControlButton
+              aria-label="Fit View"
+              title="Fit View"
+              onClick={fitAll}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M3 9V3H9 M15 3H21V9 M21 15V21H15 M9 21H3V15"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                />
+              </svg>
+            </ControlButton>
+          </Controls>
         </ReactFlow>
       </Obstacles>
     </div>

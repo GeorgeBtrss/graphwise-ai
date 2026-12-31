@@ -44,6 +44,12 @@ export function GraphEditor({
   const inspect = (id: string | null) =>
     setInspected(id === null ? null : { node: id });
   const inspectEdge = (id: string) => setInspected({ edge: id });
+  const [destination, setDestination] = useState<{ id: string } | null>(null);
+  function jump(id: string) {
+    field.current?.closest("dialog")?.close();
+    setInspected(null);
+    setDestination({ id });
+  }
   const pendingNode = useRef<string | null>(null);
   const current =
     inspected && "node" in inspected
@@ -224,6 +230,14 @@ export function GraphEditor({
                 className="node-row"
                 data-selected={node.selected}
               >
+                <button
+                  className="jump"
+                  aria-label={"Go to " + node.data.label}
+                  title="Centre on node"
+                  onClick={() => jump(node.id)}
+                >
+                  ◎
+                </button>
                 <input
                   aria-label="Node label"
                   maxLength={200}
@@ -266,6 +280,7 @@ export function GraphEditor({
         </ResponsivePanel>
         <div className="min-w-40 flex-1">
           <GraphCanvas
+            destination={destination}
             inspect={inspect}
             inspectEdge={inspectEdge}
             pendingNode={pendingNode}
@@ -280,6 +295,7 @@ export function GraphEditor({
         )}
         {current && (
           <NodeProperties
+            jump={jump}
             key={current.id}
             id={current.id}
             data={current.data}

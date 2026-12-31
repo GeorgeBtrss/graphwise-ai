@@ -254,6 +254,16 @@
 .node-row button:hover {
   color: #ffadbb;
 }
+.editor-layout .jump {
+  flex: 0 0 44px;
+  padding: 0;
+  color: var(--accent);
+  font-size: 20px;
+}
+.connections .connection {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .editor-layout .react-flow {
   --xy-background-color: var(--canvas);
   --xy-edge-stroke: #7e9ebb;

@@ -28,10 +28,12 @@ const edgeOptions = {
 };
 
 export function GraphCanvas({
+  destination,
   inspect,
   inspectEdge,
   pendingNode,
 }: {
+  destination: { id: string } | null;
   inspect: (id: string | null) => void;
   inspectEdge: (id: string) => void;
   pendingNode: RefObject<string | null>;
@@ -47,6 +49,27 @@ export function GraphCanvas({
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
   const edges = useGraphStore((state) => state.edges);
   const { manual, fitAll } = useDiagramFit(canvas, flow, visibleNodes, edges);
+  useEffect(() => {
+    if (!destination) return;
+    // Closing the inspector changes the available canvas width.
+    manual();
+    const frame = requestAnimationFrame(() => {
+      const api = flow.current;
+      const container = canvas.current;
+      const node = api?.getNode(destination.id);
+      if (!api || !container || !node) return;
+      const box = bounds(node);
+      const zoom = Math.min(
+        1.3,
+        (container.clientWidth - 40) / (box.right - box.x),
+        (container.clientHeight - 48) / (box.bottom - box.y),
+      );
+      void api.setCenter((box.x + box.right) / 2, (box.y + box.bottom) / 2, {
+        zoom,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [destination, manual]);
   useEffect(() => {
     const node = visibleNodes.find((n) => n.id === pendingNode.current);
     const api = flow.current;

@@ -59,7 +59,7 @@ test("edit legacy edges, connect on mobile and preserve named directions", async
     await click("Undo");
     await expect(page.locator(".properties dd")).toHaveText(["API", "DB"]);
     await click("Redo", "Close edge details");
-    await expect(edges).toContainText("SQL");
+    await expect(page.locator(".edge-caption")).toHaveText("SQL");
     await expect(line).toHaveAttribute("marker-start", /url/);
     await expect(edges).toHaveAttribute("aria-label", "DB to API: SQL");
     await clickLine();

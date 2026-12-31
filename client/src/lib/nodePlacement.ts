@@ -16,7 +16,11 @@ export function displayNodes<T extends Node>(nodes: T[]): T[] {
     if (!node.dragging) {
       for (const prior of placed) {
         const other = prior.box;
-        if (box.x >= other.right || box.right <= other.x || y >= other.bottom)
+        if (
+          box.x >= other.right ||
+          box.right <= other.x ||
+          y >= other.bottom + verticalGap
+        )
           continue;
         // Preserve deliberate stacks where even compact title cards overlap.
         if (

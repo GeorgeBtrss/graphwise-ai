@@ -13,9 +13,9 @@ import "@xyflow/react/dist/style.css";
 import { canConnect, useGraphStore } from "../stores/graphStore";
 import type { GraphNodeData } from "@graphwise/shared";
 import { GraphNode } from "./GraphNode";
-import { useEffect, useMemo, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ReactFlowInstance } from "@xyflow/react";
-import { bounds, displayNodes } from "../lib/nodePlacement";
+import { bounds, displayNodes, dragContacts } from "../lib/nodePlacement";
 import { GraphEdge, Obstacles } from "./GraphEdge";
 import { useDiagramFit } from "./useDiagramFit";
 
@@ -28,21 +28,63 @@ const edgeOptions = {
 };
 
 export function GraphCanvas({
+  matches,
+  destination,
   inspect,
   inspectEdge,
   pendingNode,
 }: {
+  matches: ReadonlySet<string> | null;
+  destination: { id: string } | null;
   inspect: (id: string | null) => void;
   inspectEdge: (id: string) => void;
   pendingNode: RefObject<string | null>;
 }) {
   const nodes = useGraphStore((state) => state.nodes);
-  const visibleNodes = useMemo(() => displayNodes(nodes), [nodes]);
+  const [contacts, setContacts] = useState<ReturnType<typeof dragContacts>>();
+  const visibleNodes = useMemo(
+    () => displayNodes(nodes, contacts),
+    [nodes, contacts],
+  );
   const obstacles = useMemo(() => visibleNodes.map(bounds), [visibleNodes]);
+  const styledNodes = useMemo(
+    () =>
+      matches
+        ? visibleNodes.map((node) => ({
+            ...node,
+            className: matches.has(node.id) ? "search-match" : "search-muted",
+          }))
+        : visibleNodes,
+    [matches, visibleNodes],
+  );
   const canvas = useRef<HTMLDivElement>(null);
   const flow = useRef<ReactFlowInstance<Node<GraphNodeData>> | null>(null);
   const edges = useGraphStore((state) => state.edges);
   const { manual, fitAll } = useDiagramFit(canvas, flow, visibleNodes, edges);
+  useEffect(() => {
+    if (!destination) return;
+    // Closing the inspector changes the available canvas width.
+    manual();
+    const frame = requestAnimationFrame(() => {
+      const api = flow.current;
+      const container = canvas.current;
+      const node = api?.getNode(destination.id);
+      if (!api || !container || !node) return;
+      const box = bounds(node);
+      const zoom = Math.min(
+        1.3,
+        (container.clientWidth - 40) / (box.right - box.x),
+        (container.clientHeight - 48) / (box.bottom - box.y),
+      );
+      // React Flow may still have the inspector-open width until ResizeObserver runs.
+      void api.setViewport({
+        x: (container.clientWidth - (box.x + box.right) * zoom) / 2,
+        y: (container.clientHeight - (box.y + box.bottom) * zoom) / 2,
+        zoom,
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [destination, manual]);
   useEffect(() => {
     const node = visibleNodes.find((n) => n.id === pendingNode.current);
     const api = flow.current;
@@ -75,7 +117,11 @@ export function GraphCanvas({
   }, [visibleNodes, pendingNode]);
   const visibleEdges = useMemo(() => {
     const byId = new Map(visibleNodes.map((n) => [n.id, n]));
-    return edges.map((edge) => {
+    return edges.map((stored) => {
+      const edge =
+        matches && !matches.has(stored.source) && !matches.has(stored.target)
+          ? { ...stored, className: "search-muted", data: { muted: true } }
+          : stored;
       const from = byId.get(edge.source);
       const to = byId.get(edge.target);
       if (!from || !to) return edge;
@@ -96,7 +142,7 @@ export function GraphCanvas({
           }
         : { ...edge, ariaLabel, markerEnd: arrow };
     });
-  }, [edges, visibleNodes]);
+  }, [edges, visibleNodes, matches]);
 
   const isValidConnection: IsValidConnection = ({ source, target }) =>
     canConnect(useGraphStore.getState(), source, target);
@@ -104,6 +150,9 @@ export function GraphCanvas({
   const onNodesChange: OnNodesChange<Node<GraphNodeData>> = (changes) => {
     const state = useGraphStore.getState();
     const nodes = changes.applyTo(state.nodes);
+    if (nodes.some((n) => n.dragging))
+      setContacts((previous) => dragContacts(nodes, previous));
+    else setContacts(undefined);
     const edges = state.edges.filter(
       (edge) =>
         nodes.some((node) => node.id === edge.source) &&
@@ -142,7 +191,7 @@ export function GraphCanvas({
           onEdgeClick={(_, edge) => inspectEdge(edge.id)}
           onNodeClick={(_, node) => inspect(node.id)}
           onPaneClick={() => inspect(null)}
-          nodes={visibleNodes}
+          nodes={styledNodes}
           edges={visibleEdges}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}

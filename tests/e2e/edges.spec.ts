@@ -74,7 +74,7 @@ test("edit legacy edges, connect on mobile and preserve named directions", async
     await click("+ Add connection");
     const options = page.locator(".connection-options button");
     await expect(options).toHaveCount(1);
-    const search = page.getByRole("searchbox");
+    const search = page.getByRole("searchbox", { name: "To", exact: true });
     await search.fill("missing");
     await expect(options).toHaveCount(0);
     await search.fill("que");

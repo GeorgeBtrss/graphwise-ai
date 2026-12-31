@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { displayNodes, nextPosition } from "./nodePlacement";
+import { displayNodes, nextPosition, dragContacts } from "./nodePlacement";
 
 function card(x: number, y: number, height = 120) {
   return {
@@ -64,6 +64,34 @@ it("keeps deliberate stacks and leaves the dragged node under the pointer", () =
   const dragged = { ...card(0, 80), dragging: true };
   expect(displayNodes([card(0, 0), dragged])[1]).toBe(dragged);
 });
+it.each([
+  [-300, 0, -250, 0, "x", 74],
+  [300, 0, 250, 0, "x", -74],
+  [0, -150, 0, -100, "y", 68],
+  [0, 150, 0, 100, "y", -68],
+] as const)(
+  "pushes away from a drag entering from %i,%i",
+  (x, y, dx, dy, axis, offset) => {
+    const still = card(0, 0);
+    const moving = { ...card(dx, dy), id: "drag", dragging: true };
+    const view = displayNodes([moving, still]);
+    expect(view[1]?.position[axis]).toBe(offset);
+    expect(view[0]).toBe(moving);
+    expect(still.position).toEqual({ x: 0, y: 0 });
+    const contacts = dragContacts([moving, still]);
+    const across = { ...moving, position: { x: -dx, y: -dy } };
+    const halfway = displayNodes(
+      [across, still],
+      dragContacts([across, still], contacts),
+    );
+    expect(Math.sign(halfway[1]!.position[axis])).toBe(Math.sign(offset));
+    const past = { ...moving, position: { x: -x, y: -y } };
+    expect(
+      displayNodes([past, still], dragContacts([past, still], contacts))[1],
+    ).toBe(still);
+  },
+);
+
 it("resolves 500 cards in a single ordered pass", () => {
   const nodes = Array.from({ length: 500 }, (_, i) => card(0, i * 80));
   expect(displayNodes(nodes).at(-1)?.position.y).toBe(499 * 168);

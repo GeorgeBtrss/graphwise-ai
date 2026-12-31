@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { NodeSearch } from "./NodeSearch";
+import { searchNodes } from "../lib/graphSearch";
 import { graphApi } from "../api/graphs";
 import { graphSaveContent, useGraphStore } from "../stores/graphStore";
 import { GraphCanvas } from "./GraphCanvas";
@@ -24,12 +26,34 @@ export function GraphEditor({
   }, []);
   const name = useGraphStore((s) => s.name);
   const nodes = useGraphStore((s) => s.nodes);
+  const labels = useGraphStore((s) => s.nodeLabels);
+  const [query, setQuery] = useState("");
+  const [selectedLabels, setFilters] = useState<string[]>([]);
+  const field = useRef<HTMLInputElement>(null);
+  const filters = useMemo(
+    () => selectedLabels.filter((id) => labels.some((l) => l.id === id)),
+    [labels, selectedLabels],
+  );
+  const results = useMemo(
+    () => searchNodes(nodes, labels, query, filters),
+    [nodes, labels, query, filters],
+  );
   const [inspected, setInspected] = useState<
     { node: string } | { edge: string } | null
   >(null);
+  const matches = useMemo(
+    () => (results === nodes ? null : new Set(results.map((n) => n.id))),
+    [nodes, results],
+  );
   const inspect = (id: string | null) =>
     setInspected(id === null ? null : { node: id });
   const inspectEdge = (id: string) => setInspected({ edge: id });
+  const [destination, setDestination] = useState<{ id: string } | null>(null);
+  function jump(id: string) {
+    field.current?.closest("dialog")?.close();
+    setInspected(null);
+    setDestination({ id });
+  }
   const pendingNode = useRef<string | null>(null);
   const current =
     inspected && "node" in inspected
@@ -50,13 +74,40 @@ export function GraphEditor({
       if (useGraphStore.getState().dirty) event.preventDefault();
     };
     const onKeyDown = (event: KeyboardEvent) => {
+      const input = field.current;
+      const drawer = input?.closest("dialog");
+      if (event.isComposing || event.defaultPrevented) return;
+      const modal = document.querySelector("dialog[open]");
+      const canSearch = !modal || modal === drawer;
       if (
-        !(event.ctrlKey || event.metaKey) ||
-        event.altKey ||
-        event.isComposing
-      )
+        event.key === "Escape" &&
+        matches &&
+        canSearch &&
+        (event.target === input ||
+          !(
+            event.target instanceof HTMLElement &&
+            event.target.closest("input,textarea,select,[contenteditable]")
+          ))
+      ) {
+        event.preventDefault();
+        setQuery("");
+        setFilters([]);
         return;
+      }
+      if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const target = event.target;
+      if (
+        event.key.toLowerCase() === "k" &&
+        !event.shiftKey &&
+        input &&
+        canSearch
+      ) {
+        event.preventDefault();
+        if (drawer && !drawer.open) drawer.showModal();
+        input.select();
+        input.focus();
+        return;
+      }
       if (
         target instanceof HTMLElement &&
         (target.closest("input, textarea, select") || target.isContentEditable)
@@ -75,7 +126,7 @@ export function GraphEditor({
       window.removeEventListener("beforeunload", beforeUnload);
       window.removeEventListener("keydown", onKeyDown);
     };
-  }, []);
+  }, [matches]);
   async function save() {
     setSaving(true);
     setMessage("");
@@ -150,7 +201,38 @@ export function GraphEditor({
           {message}
         </span>
         <ResponsivePanel title="Nodes">
-          <aside aria-label="Graph nodes" className="node-panel">
+          <aside
+            aria-label="Graph nodes"
+            className="node-panel"
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (
+                event.target === field.current &&
+                event.key === "Enter" &&
+                results[0]
+              ) {
+                event.preventDefault();
+                jump(results[0].id);
+                return;
+              }
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+              const buttons = Array.from(
+                event.currentTarget.querySelectorAll<HTMLButtonElement>(
+                  ".jump",
+                ),
+              );
+              const index = buttons.findIndex((b) => b === event.target);
+              if (event.target !== field.current && index < 0) return;
+              event.preventDefault();
+              const next =
+                event.key === "ArrowDown"
+                  ? index + 1
+                  : index === -1
+                    ? buttons.length - 1
+                    : index - 1;
+              (buttons[next] ?? field.current)?.focus();
+            }}
+          >
             <div className="flex items-center justify-between mb-5">
               <strong>Nodes · {nodes.length}</strong>
               <button
@@ -158,6 +240,8 @@ export function GraphEditor({
                   const state = useGraphStore.getState();
                   const id = crypto.randomUUID();
                   pendingNode.current = id;
+                  setQuery("");
+                  setFilters([]);
                   state.edit({
                     nodes: [
                       ...state.nodes,
@@ -173,6 +257,15 @@ export function GraphEditor({
                 <span aria-hidden="true">＋ </span>Add node
               </button>
             </div>
+            <NodeSearch
+              query={query}
+              setQuery={setQuery}
+              labels={labels}
+              filters={filters}
+              setFilters={setFilters}
+              count={results.length}
+              field={field}
+            />
             {nodes.some(
               (n) => n.data.description || n.data.details?.length,
             ) && (
@@ -195,54 +288,86 @@ export function GraphEditor({
               Drag between handles or open node details to connect. Select an
               edge to edit it.
             </p>
-            {nodes.map((node) => (
-              <div
-                key={node.id}
-                className="node-row"
-                data-selected={node.selected}
-              >
-                <input
-                  aria-label="Node label"
-                  maxLength={200}
-                  className="min-w-0 flex-1 px-3"
-                  value={node.data.label}
-                  onFocus={() => useGraphStore.getState().beginGroup()}
-                  onBlur={() => useGraphStore.getState().endGroup()}
-                  onChange={(e) => {
-                    const state = useGraphStore.getState();
-                    state.changeNode(node.id, { label: e.target.value });
-                  }}
-                />
+            {results.map((node) =>
+              matches ? (
                 <button
-                  aria-label={"Details for " + node.data.label}
-                  onClick={(e) => {
-                    e.currentTarget.closest("dialog")?.close();
-                    inspect(node.id);
-                  }}
+                  key={node.id}
+                  className="jump search-result"
+                  aria-label={"Go to " + node.data.label}
+                  onClick={() => jump(node.id)}
                 >
-                  ⋯
+                  <span>{node.data.label || "Unnamed node"}</span>
+                  <span aria-hidden="true">◎</span>
+                  {labels
+                    .filter((l) => node.data.labelIds?.includes(l.id))
+                    .map((l) => (
+                      <span className="node-tag" key={l.id}>
+                        <i style={{ backgroundColor: l.color }} />
+                        {l.name}
+                      </span>
+                    ))}
                 </button>
-                <button
-                  aria-label={`Remove ${node.data.label}`}
-                  onClick={() => {
-                    const state = useGraphStore.getState();
-                    state.edit({
-                      nodes: state.nodes.filter((item) => item.id !== node.id),
-                      edges: state.edges.filter(
-                        (edge) =>
-                          edge.source !== node.id && edge.target !== node.id,
-                      ),
-                    });
-                  }}
+              ) : (
+                <div
+                  key={node.id}
+                  className="node-row"
+                  data-selected={node.selected}
                 >
-                  ×
-                </button>
-              </div>
-            ))}
+                  <button
+                    className="jump"
+                    aria-label={"Go to " + node.data.label}
+                    title="Centre on node"
+                    onClick={() => jump(node.id)}
+                  >
+                    ◎
+                  </button>
+                  <input
+                    aria-label="Node label"
+                    maxLength={200}
+                    className="min-w-0 flex-1 px-3"
+                    value={node.data.label}
+                    onFocus={() => useGraphStore.getState().beginGroup()}
+                    onBlur={() => useGraphStore.getState().endGroup()}
+                    onChange={(e) => {
+                      const state = useGraphStore.getState();
+                      state.changeNode(node.id, { label: e.target.value });
+                    }}
+                  />
+                  <button
+                    aria-label={"Details for " + node.data.label}
+                    onClick={(e) => {
+                      e.currentTarget.closest("dialog")?.close();
+                      inspect(node.id);
+                    }}
+                  >
+                    ⋯
+                  </button>
+                  <button
+                    aria-label={`Remove ${node.data.label}`}
+                    onClick={() => {
+                      const state = useGraphStore.getState();
+                      state.edit({
+                        nodes: state.nodes.filter(
+                          (item) => item.id !== node.id,
+                        ),
+                        edges: state.edges.filter(
+                          (edge) =>
+                            edge.source !== node.id && edge.target !== node.id,
+                        ),
+                      });
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              ),
+            )}
           </aside>
         </ResponsivePanel>
         <div className="min-w-40 flex-1">
           <GraphCanvas
+            matches={matches}
+            destination={destination}
             inspect={inspect}
             inspectEdge={inspectEdge}
             pendingNode={pendingNode}
@@ -257,6 +382,7 @@ export function GraphEditor({
         )}
         {current && (
           <NodeProperties
+            jump={jump}
             key={current.id}
             id={current.id}
             data={current.data}

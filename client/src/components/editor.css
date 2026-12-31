@@ -201,6 +201,57 @@
 .node-panel > * {
   flex-shrink: 0;
 }
+.node-search {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-size: 14px;
+  color: var(--muted);
+  grid-template-columns: minmax(0, 1fr);
+}
+.node-search input {
+  width: 100%;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.node-search summary {
+  cursor: pointer;
+  padding-block: 6px;
+}
+.node-search button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.editor-layout .jump.search-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  background: var(--canvas);
+  flex-basis: auto;
+  margin-bottom: 8px;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.search-result .node-tag {
+  grid-column: 1/-1;
+  justify-self: start;
+}
+.editor-layout .jump.search-result:is(:hover, :focus-visible),
+.editor-layout .react-flow__node.search-match {
+  background: var(--selected);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #78dcff30;
+}
+.editor-layout .search-muted:not(:hover, :focus-within, .selected) {
+  opacity: 0.38;
+}
 .node-help {
   order: 1;
   margin-top: auto;
@@ -229,6 +280,16 @@
 }
 .node-row button:hover {
   color: #ffadbb;
+}
+.editor-layout .jump {
+  flex: 0 0 44px;
+  padding: 0;
+  color: var(--accent);
+  font-size: 20px;
+}
+.connections .connection {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .editor-layout .react-flow {
   --xy-background-color: var(--canvas);

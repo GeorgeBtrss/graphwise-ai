@@ -90,12 +90,24 @@ for (const width of [1440, 375, 320]) {
           const caption = page.getByText(label, { exact: true });
           await expect(caption).toBeVisible();
           await expectDiagramInsideCanvas(page);
-          const box = await caption.boundingBox();
-          if (!box) throw new Error("Missing " + label);
-          const x = box.x + box.width / 2,
-            y = box.y + box.height / 2;
-          if (width < 600) await page.touchscreen.tap(x, y);
-          else await page.mouse.click(x, y);
+          // Closing the last inspector can recenter the diagram between a
+          // boundingBox read and a raw mouse click. Keep the centre check,
+          // then let Playwright follow the caption until its position settles.
+          await expect
+            .poll(() =>
+              caption.evaluate((el) => {
+                const box = el.getBoundingClientRect();
+                return el.contains(
+                  document.elementFromPoint(
+                    box.x + box.width / 2,
+                    box.y + box.height / 2,
+                  ),
+                );
+              }),
+            )
+            .toBe(true);
+          if (width < 600) await caption.tap();
+          else await caption.click();
           await expect(
             page.getByRole("textbox", { name: "Connection name" }),
           ).toHaveValue(label);

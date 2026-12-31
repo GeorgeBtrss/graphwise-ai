@@ -5,11 +5,13 @@ import { NodeLabels } from "./NodeLabels";
 import { NodeConnections } from "./NodeConnections";
 
 export function NodeProperties({
+  jump,
   id,
   data,
   close,
   inspectEdge,
 }: {
+  jump: (id: string) => void;
   id: string;
   data: GraphNodeData;
   close: () => void;
@@ -116,7 +118,7 @@ export function NodeProperties({
       >
         + Add detail
       </button>
-      <NodeConnections id={id} inspectEdge={inspectEdge} />
+      <NodeConnections id={id} inspectEdge={inspectEdge} jump={jump} />
     </PropertyPanel>
   );
 }

@@ -33,13 +33,21 @@ test("Add node leaves detail controls clear when cards grow", async ({
       ([a, b]) =>
         b!.getBoundingClientRect().top - a!.getBoundingClientRect().bottom,
     );
+  // The collapsed card still has a Show details control. Its extra height
+  // needs display clearance even though the original saved position is fixed.
+  const collapsedGap = () =>
+    nodes.evaluateAll(([a, b]) => {
+      const top = (el: Element) =>
+        new DOMMatrixReadOnly(getComputedStyle(el).transform).m42;
+      return top(b!) - top(a!) - (a as HTMLElement).offsetHeight;
+    });
   await expect.poll(gap).toBeGreaterThan(0);
   await nodes
     .first()
     .getByRole("button", { name: /Hide details/ })
     .click();
   await expect(nodes.first()).not.toContainText("Routes traffic");
-  await expect.poll(secondPosition).toBe(original);
+  await expect.poll(collapsedGap).toBe(48);
   await button("Expand all").click();
   await expect.poll(gap).toBeGreaterThan(0);
   const response = page.waitForResponse(
@@ -61,7 +69,7 @@ test("Add node leaves detail controls clear when cards grow", async ({
       .first()
       .getByRole("button", { name: /Hide details/ })
       .click();
-    await expect.poll(secondPosition).toBe(original);
+    await expect.poll(collapsedGap).toBe(48);
     await nodes
       .first()
       .getByRole("button", { name: /Show details/ })
